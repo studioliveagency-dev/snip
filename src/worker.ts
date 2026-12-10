@@ -219,6 +219,7 @@ async function createCheckout(request: Request, env: Env, url: URL) {
     "line_items[0][quantity]": "1",
     customer_email: user.data.email,
     client_reference_id: user.key,
+    allow_promotion_codes: "true",
     success_url: `${url.origin}/dash?upgraded=1`,
     cancel_url: `${url.origin}/dash`,
   });
@@ -233,6 +234,26 @@ async function createCheckout(request: Request, env: Env, url: URL) {
   const session = (await res.json()) as { url?: string; error?: { message?: string } };
   if (!res.ok || !session.url) return json({ error: session.error?.message ?? "stripe_error" }, 502);
   return json({ checkout_url: session.url });
+}
+
+async function setupCoupon(env: Env) {
+  if (!env.STRIPE_SECRET_KEY) return json({ error: "no_stripe_key" }, 503);
+  const headers = {
+    authorization: `Bearer ${env.STRIPE_SECRET_KEY}`,
+    "content-type": "application/x-www-form-urlencoded",
+  };
+  const coupon = await fetch("https://api.stripe.com/v1/coupons", {
+    method: "POST",
+    headers,
+    body: new URLSearchParams({ id: "launch50", percent_off: "50", duration: "once", name: "Launch -50%" }),
+  });
+  const promo = await fetch("https://api.stripe.com/v1/promotion_codes", {
+    method: "POST",
+    headers,
+    body: new URLSearchParams({ "promotion[type]": "coupon", "promotion[coupon]": "launch50", code: "LAUNCH50", max_redemptions: "20" }),
+  });
+  const p = (await promo.json()) as { code?: string; error?: { message?: string } };
+  return json({ coupon_status: coupon.status, promo: p.code ?? p.error?.message });
 }
 
 async function verifyStripeSignature(payload: string, header: string, secret: string): Promise<boolean> {
@@ -298,6 +319,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     if (pathname === "/api/links" && request.method === "POST") return createLink(request, env, url);
     if (pathname === "/api/links" && request.method === "GET") return listLinks(request, env);
     if (pathname === "/api/checkout" && request.method === "POST") return createCheckout(request, env, url);
+    if (pathname === "/api/stripe-webhook" && request.method === "POST") return stripeWebhook(request, env);
     if (pathname === "/api/stripe-webhook" && request.method === "POST") return stripeWebhook(request, env);
 
     const linkMatch = pathname.match(/^\/api\/links\/([a-zA-Z0-9_-]{3,32})$/);
