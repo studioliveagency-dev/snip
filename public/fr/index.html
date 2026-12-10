@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Snip — Raccourcisseur de liens rapide avec vraies statistiques</title>
+<meta name="description" content="Raccourcissez vos liens en un appel API. Suivez chaque clic. Plan gratuit à vie." />
+<link rel="canonical" href="https://snip.studioliveagency.workers.dev/fr" />
+<link rel="alternate" hreflang="en" href="https://snip.studioliveagency.workers.dev/" />
+<link rel="alternate" hreflang="fr" href="https://snip.studioliveagency.workers.dev/fr" />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="Snip — Raccourcisseur de liens avec analytics" />
+<meta property="og:description" content="Un appel API pour raccourcir une URL. Chaque clic suivi. Plan gratuit inclus." />
+<meta property="og:url" content="https://snip.studioliveagency.workers.dev/fr" />
+<meta name="twitter:card" content="summary" />
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Snip",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Web",
+  "description": "API de raccourcissement de liens et d'analytics de clics.",
+  "offers": [
+    { "@type": "Offer", "name": "Free", "price": "0", "priceCurrency": "CAD" },
+    { "@type": "Offer", "name": "Pro", "price": "7", "priceCurrency": "CAD" }
+  ]
+}
+</script>
+<style>
+  :root {
+    --bg: #0a0a0c;
+    --card: #111114;
+    --border: #232329;
+    --fg: #f4f4f5;
+    --mut: #8e8e96;
+    --cash: #22c55e;
+    --cash-dark: #14532d;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    font-family: "Inter", -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--fg); line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 0 24px; }
+
+  nav { display: flex; justify-content: space-between; align-items: center; padding: 28px 0; }
+  .logo { font-weight: 800; font-size: 22px; letter-spacing: -0.5px; }
+  .logo em { font-style: normal; color: var(--mut); }
+  nav a { color: var(--mut); text-decoration: none; margin-left: 28px; font-size: 14px; font-weight: 500; }
+  nav a:hover { color: var(--fg); }
+  .navcta { color: var(--cash-dark) !important; background: var(--cash); padding: 9px 18px; border-radius: 8px; font-weight: 700 !important; }
+  .navcta:hover { filter: brightness(1.1); }
+
+  .hero { padding: 90px 0 70px; text-align: center; }
+  .badge {
+    display: inline-block; font-size: 12px; font-weight: 600; color: var(--mut);
+    border: 1px solid var(--border); background: var(--card);
+    padding: 5px 14px; border-radius: 999px; margin-bottom: 26px; letter-spacing: .4px;
+  }
+  .hero h1 { font-size: clamp(38px, 6.5vw, 64px); line-height: 1.08; font-weight: 800; letter-spacing: -1.8px; }
+  .hero p { color: var(--mut); margin: 22px auto 36px; max-width: 540px; font-size: 17px; }
+  .cta {
+    display: inline-block; background: var(--cash); color: var(--cash-dark);
+    font-weight: 700; padding: 15px 32px; border-radius: 10px;
+    text-decoration: none; font-size: 15px; letter-spacing: .2px;
+  }
+  .cta:hover { filter: brightness(1.12); }
+  .cta.ghost { background: transparent; border: 1px solid var(--border); color: var(--mut); margin-left: 12px; font-weight: 600; }
+  .cta.ghost:hover { color: var(--fg); border-color: var(--mut); }
+
+  .term {
+    text-align: left; background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; margin: 56px auto 0; max-width: 640px; overflow: hidden;
+  }
+  .termbar { display: flex; gap: 6px; padding: 13px 16px; border-bottom: 1px solid var(--border); }
+  .dot { width: 11px; height: 11px; border-radius: 50%; background: #2a2a31; }
+  .term pre { padding: 20px 22px; font-family: "SF Mono", "Cascadia Code", Consolas, monospace; font-size: 13px; overflow-x: auto; color: #a1a1aa; }
+  .term .c { color: #52525b; } .term .g { color: var(--fg); }
+
+  section { padding: 50px 0; }
+  h2.sec { font-size: 26px; font-weight: 800; letter-spacing: -0.8px; margin-bottom: 8px; }
+  .sub { color: var(--mut); font-size: 15px; margin-bottom: 30px; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 26px 22px; }
+  .card h3 { font-size: 15px; font-weight: 700; margin-bottom: 7px; }
+  .card p { color: var(--mut); font-size: 13.5px; line-height: 1.55; }
+
+  .pricing { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; max-width: 680px; }
+  .price { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 32px 28px; }
+  .price.hl { border: 2px solid var(--cash); position: relative; }
+  .price.hl::after { content: "POPULAIRE"; position: absolute; top: -12px; left: 28px; background: var(--cash); color: var(--cash-dark); font-size: 10px; font-weight: 800; letter-spacing: 1px; padding: 4px 10px; border-radius: 4px; }
+  .price h3 { font-size: 14px; font-weight: 700; color: var(--mut); text-transform: uppercase; letter-spacing: 1px; }
+  .price .amt { font-size: 42px; font-weight: 800; letter-spacing: -1.5px; margin: 10px 0 18px; }
+  .price .amt small { font-size: 15px; font-weight: 500; color: var(--mut); letter-spacing: 0; }
+  .price ul { list-style: none; padding: 0; color: var(--mut); font-size: 14px; margin-bottom: 26px; }
+  .price li { padding: 6px 0; } .price li::before { content: "✓"; color: var(--fg); font-weight: 700; margin-right: 9px; }
+
+  footer { border-top: 1px solid var(--border); padding: 30px 0; color: var(--mut); font-size: 13px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <div class="logo">snip<em>.</em></div>
+    <div><a href="#features">Fonctions</a><a href="#pricing">Tarifs</a><a href="/">EN</a><a class="navcta" href="/dash">Commencer</a></div>
+  </nav>
+
+  <section class="hero">
+    <span class="badge">Hébergé sur l'edge mondial de Cloudflare</span>
+    <span class="badge" style="border-color:var(--cash);color:var(--cash);margin-left:8px">Lancement : -50 % avec le code LAUNCH50</span>
+    <h1>Liens courts.<br />Vraies statistiques.</h1>
+    <p>Un seul appel API pour raccourcir n'importe quelle URL. Suivez chaque clic. Rapide partout, toujours en ligne — zéro infrastructure à gérer.</p>
+    <a class="cta" href="/dash">Obtenir ma clé API — gratuit</a>
+    <a class="cta ghost" href="#pricing">Voir les tarifs</a>
+
+    <div class="term">
+      <div class="termbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+      <pre><span class="c"># créer un lien court</span>
+curl -X POST <span class="g">https://snip.studioliveagency.workers.dev/api/links</span> \
+  -H "Authorization: Bearer snip_xxx" \
+  -d '{"url": "https://example.com/landing"}'
+
+<span class="g">→ { "slug": "a8Kx2Qz", "short": "https://snip.studioliveagency.workers.dev/a8Kx2Qz" }</span></pre>
+    </div>
+  </section>
+
+  <section id="features">
+    <h2 class="sec">Pourquoi Snip</h2>
+    <p class="sub">Tout ce qu'il faut pour suivre vos liens — rien de superflu.</p>
+    <div class="grid">
+      <div class="card"><h3>Redirections ultra-rapides</h3><p>Servies depuis ~300 points de présence Cloudflare. Moins de 50 ms partout.</p></div>
+      <div class="card"><h3>Analytics des clics</h3><p>Chaque clic enregistré avec referrer et user-agent. Aucun cookie, aucun tracker.</p></div>
+      <div class="card"><h3>API d'abord</h3><p>Créez, listez, supprimez des liens et lisez les stats avec un seul token.</p></div>
+      <div class="card"><h3>Slugs personnalisés</h3><p>Des slugs mémorables pour chaque campagne — sur tous les plans.</p></div>
+    </div>
+  </section>
+
+  <section id="pricing">
+    <h2 class="sec">Tarifs</h2>
+    <p class="sub">Commencez gratuitement. Passez Pro quand vous grandissez.</p>
+    <div class="pricing">
+      <div class="price">
+        <h3>Gratuit</h3>
+        <div class="amt">0 $</div>
+        <ul><li>25 liens courts</li><li>Compteur de clics</li><li>Slugs personnalisés</li><li>Accès API</li></ul>
+        <a class="cta ghost" href="/dash">Commencer</a>
+      </div>
+      <div class="price hl">
+        <h3>Pro</h3>
+        <div class="amt">7 $<small>/mois</small></div>
+        <ul><li>10 000 liens courts</li><li>Analytics complètes (30 jours)</li><li>Support prioritaire</li><li>Accès API</li></ul>
+        <a class="cta" href="/dash">Passer Pro</a>
+        <p style="color:var(--mut);font-size:12px;margin-top:12px">ou 70 $/an — 2 mois offerts</p>
+        <p style="color:var(--cash);font-size:12px;margin-top:6px">Offre de lancement : -50 % le premier mois, code LAUNCH50</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>snip. — liens courts, vraies stats.</span>
+    <span><a href="/privacy" style="color:var(--mut)">Confidentialité</a> · <a href="/terms" style="color:var(--mut)">Conditions</a> · <a href="/abuse" style="color:var(--mut)">Signaler un abus</a> · <a href="https://github.com/studioliveagency-dev/snip" style="color:var(--mut)">GitHub</a></span>
+    <span>Propulsé par Cloudflare Workers</span>
+  </footer>
+</div>
+</body>
+</html>
