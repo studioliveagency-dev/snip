@@ -1,0 +1,2 @@
+# Une URL de post Reddit par ligne (vos publications à surveiller)
+# Ex: https://www.reddit.com/r/SideProject/comments/xxxx/titre

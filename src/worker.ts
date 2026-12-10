@@ -22,7 +22,20 @@ interface UserData {
   created: string;
 }
 
-const RESERVED = new Set(["api", "dash", "dashboard", "favicon.ico", "robots.txt", "sitemap.xml", "url-shortener-api.html"]);
+const RESERVED = new Set(["api", "dash", "dashboard", "favicon.ico", "robots.txt", "sitemap.xml", "url-shortener-api.html", "vs-bitly.html", "link-tracker.html"]);
+
+const SEC_HEADERS = {
+  "x-content-type-options": "nosniff",
+  "x-frame-options": "DENY",
+  "referrer-policy": "strict-origin-when-cross-origin",
+  "permissions-policy": "camera=(), microphone=(), geolocation=()",
+};
+
+const withSec = (res: Response) => {
+  const r = new Response(res.body, res);
+  for (const [k, v] of Object.entries(SEC_HEADERS)) r.headers.set(k, v);
+  return r;
+};
 const SLUG_RE = /^[a-zA-Z0-9_-]{3,32}$/;
 
 const json = (data: unknown, status = 200) =>
@@ -275,8 +288,8 @@ async function stripeWebhook(request: Request, env: Env) {
   return json({ received: true });
 }
 
-export default {
-  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+async function route(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+  {
     const url = new URL(request.url);
     const { pathname } = url;
 
@@ -300,5 +313,11 @@ export default {
     }
 
     return new Response("Not found", { status: 404 });
+  }
+}
+
+export default {
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+    return withSec(await route(request, env, ctx));
   },
 } satisfies ExportedHandler<Env>;

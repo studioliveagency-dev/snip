@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Snip vs Bitly — Open Source Link Shortener Alternative | Snip</title>
+<meta name="description" content="Looking for a Bitly alternative? Snip is open source, privacy-first, API-first, with a free tier and no cookie tracking. Compare features and pricing." />
+<style>
+  :root { --bg:#0a0a0c; --card:#111114; --border:#232329; --fg:#f4f4f5; --mut:#8e8e96; --cash:#22c55e; --cash-dark:#14532d; }
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: "Inter",-apple-system,"Segoe UI",Roboto,sans-serif; background: var(--bg); color: var(--fg); line-height: 1.7; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 24px; }
+  a { color: var(--cash); }
+  h1 { font-size: 34px; letter-spacing: -1px; line-height: 1.15; margin: 40px 0 16px; }
+  h2 { font-size: 20px; margin: 36px 0 10px; letter-spacing: -0.5px; }
+  p, li { color: var(--mut); font-size: 15px; }
+  ul { padding-left: 20px; }
+  table { width: 100%; border-collapse: collapse; margin: 18px 0; font-size: 14px; }
+  th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
+  th { color: var(--fg); } td { color: var(--mut); }
+  td.y { color: var(--cash); } td.n { color: #f87171; }
+  .cta { display: inline-block; background: var(--cash); color: var(--cash-dark); font-weight: 700; padding: 13px 26px; border-radius: 10px; text-decoration: none; margin-top: 24px; }
+  .logo { font-weight: 800; font-size: 20px; color: var(--fg); text-decoration: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="logo" href="/">snip.</a>
+  <h1>Snip vs Bitly: an open-source, privacy-first alternative</h1>
+  <p>Bitly is the incumbent — and prices like it. If you need simple short links with real click analytics, transparent pricing and no data harvesting, here's how Snip compares.</p>
+
+  <table>
+    <tr><th></th><th>Snip</th><th>Bitly (Core)</th></tr>
+    <tr><td>Free links</td><td class="y">25, no card</td><td>5/mo</td></tr>
+    <tr><td>Pro price</td><td class="y">$7/mo or $70/yr</td><td>~$10/mo+</td></tr>
+    <tr><td>Analytics without cookies</td><td class="y">Yes</td><td class="n">No (tracking pixels)</td></tr>
+    <tr><td>API access</td><td class="y">All plans</td><td>Paid tiers</td></tr>
+    <tr><td>Open source</td><td class="y">Yes — MIT</td><td class="n">No</td></tr>
+    <tr><td>Custom slugs</td><td class="y">Free too</td><td>Paid tiers</td></tr>
+    <tr><td>Edge infrastructure</td><td class="y">Cloudflare ~300 POPs</td><td>Proprietary</td></tr>
+  </table>
+
+  <h2>Why teams switch</h2>
+  <ul>
+    <li><strong>Privacy by design</strong> — Snip records clicks without cookies or fingerprinting. Your audience stays anonymous.</li>
+    <li><strong>API-first</strong> — every feature is a curl call. Bitly gates API access behind paid plans.</li>
+    <li><strong>Open source</strong> — audit the code, self-host it, own your link graph.</li>
+    <li><strong>Speed</strong> — redirects from Cloudflare's edge, sub-50ms worldwide.</li>
+  </ul>
+
+  <a class="cta" href="/dash">Try Snip free →</a>
+</div>
+</body>
+</html>

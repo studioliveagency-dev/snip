@@ -3,3 +3,6 @@ node_modules/
 .wrangler/
 nul
 COMPTES.md
+.chrome-profile/
+scripts/seen-comments.json
+scripts/*.png

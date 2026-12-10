@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "watch": "node scripts/watch-reddit.mjs"
   },
   "keywords": [],
   "author": "",
@@ -19,6 +20,10 @@
   },
   "allowScripts": {
     "esbuild@0.28.2": true,
-    "workerd@1.20261207.1": true
+    "workerd@1.20261207.1": true,
+    "puppeteer@26.1.0": true
+  },
+  "dependencies": {
+    "puppeteer": "^26.1.0"
   }
 }
