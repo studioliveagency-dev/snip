@@ -90,7 +90,7 @@ async function refresh() {
   for (const l of r.d.links) {
     const s = await api(`/api/links/${l.slug}`);
     const tr = document.createElement("tr");
-    tr.innerHTML = `<td><a href="/${esc(l.slug)}" target="_blank">/${esc(l.slug)}</a></td><td class="mut">${esc(l.url.slice(0,50))}</td><td>${s.ok ? s.d.clicks : "—"}</td><td><button class="ghost" onclick="del('${esc(l.slug)}')">del</button></td>`;
+    tr.innerHTML = `<td><a href="/${esc(l.slug)}" target="_blank">/${esc(l.slug)}</a></td><td class="mut">${esc(l.url.slice(0,50))}</td><td>${s.ok ? s.d.clicks : "—"}</td><td><button class="ghost" onclick="stats('${esc(l.slug)}',this)">stats</button> <button class="ghost" onclick="del('${esc(l.slug)}')">del</button></td>`;
     $("linksBody").appendChild(tr);
   }
 }
@@ -104,6 +104,19 @@ async function createLink() {
   showApp();
 }
 async function del(slug) { await api(`/api/links/${slug}`, { method: "DELETE" }); showApp(); }
+async function stats(slug, btn) {
+  const existing = btn.closest("tr").nextElementSibling;
+  if (existing?.classList.contains("statsrow")) return existing.remove();
+  const r = await api(`/api/links/${slug}`);
+  if (!r.ok) return;
+  const days = r.d.daily ?? [];
+  const max = Math.max(1, ...days.map((d) => d.clicks));
+  const bars = days.map((d) => `<div title="${esc(d.date)}: ${d.clicks}" style="flex:1;background:var(--acc);border-radius:2px 2px 0 0;opacity:${d.clicks ? 1 : 0.15};height:${Math.max(2, Math.round((d.clicks / max) * 48))}px"></div>`).join("");
+  const tr = document.createElement("tr");
+  tr.className = "statsrow";
+  tr.innerHTML = `<td colspan="4"><div style="display:flex;align-items:flex-end;gap:1px;height:50px;padding:6px 0">${bars}</div><div class="mut" style="font-size:11px">last 30 days — ${r.d.clicks} total clicks</div></td>`;
+  btn.closest("tr").after(tr);
+}
 async function upgrade(plan) {
   const r = await api(`/api/checkout${plan === "annual" ? "?plan=annual" : ""}`, { method: "POST" });
   if (!r.ok) return $("billErr").textContent = r.d.error === "billing_not_configured" ? "Billing coming soon." : (r.d.error || "error");

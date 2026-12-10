@@ -186,7 +186,17 @@ async function linkStats(request: Request, env: Env, slug: string) {
   const link = await env.LINKS.get<LinkData>(`link:${slug}`, "json");
   if (!link || link.owner !== user.key) return json({ error: "not_found" }, 404);
   const clicks = parseInt((await env.LINKS.get(`count:${slug}`)) ?? "0", 10);
-  return json({ slug, url: link.url, clicks });
+  const days: { date: string; clicks: number }[] = [];
+  const now = new Date();
+  const keys = Array.from({ length: 30 }, (_, i) => {
+    const d = new Date(now.getTime() - i * 86400000).toISOString().slice(0, 10);
+    return `day:${slug}:${d}`;
+  });
+  const values = await Promise.all(keys.map((k) => env.LINKS.get(k)));
+  values.forEach((v, i) => {
+    days.unshift({ date: keys[i].slice(-10), clicks: parseInt(v ?? "0", 10) });
+  });
+  return json({ slug, url: link.url, clicks, daily: days });
 }
 
 function redirectToLink(request: Request, env: Env, ctx: ExecutionContext, slug: string, link: LinkData) {
@@ -194,7 +204,12 @@ function redirectToLink(request: Request, env: Env, ctx: ExecutionContext, slug:
     (async () => {
       const raw = await env.LINKS.get(`count:${slug}`);
       const count = parseInt(raw ?? "0", 10) + 1;
-      await env.LINKS.put(`count:${slug}`, String(count));
+      const dayKey = `day:${slug}:${new Date().toISOString().slice(0, 10)}`;
+      const dayCount = parseInt((await env.LINKS.get(dayKey)) ?? "0", 10) + 1;
+      await Promise.all([
+        env.LINKS.put(`count:${slug}`, String(count)),
+        env.LINKS.put(dayKey, String(dayCount), { expirationTtl: 7776000 }),
+      ]);
     })()
   );
   try {
