@@ -145,6 +145,32 @@ async function deleteLink(request: Request, env: Env, slug: string) {
   return json({ ok: true });
 }
 
+async function demoLink(request: Request, env: Env, url: URL) {
+  const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
+  const day = Math.floor(Date.now() / 86400000);
+  const rlKey = `rl:demo:${ip}:${day}`;
+  const attempts = parseInt((await env.USERS.get(rlKey)) ?? "0", 10);
+  if (attempts >= 5) return json({ error: "rate_limited" }, 429);
+  await env.USERS.put(rlKey, String(attempts + 1), { expirationTtl: 90000 });
+
+  let body: { url?: string };
+  try {
+    body = await request.json();
+  } catch {
+    return json({ error: "invalid json" }, 400);
+  }
+  if (!body.url || !isValidUrl(body.url)) return json({ error: "invalid url" }, 400);
+
+  let slug: string;
+  do {
+    slug = rand(7);
+  } while (await env.LINKS.get(`link:${slug}`));
+
+  const link: LinkData = { url: body.url, owner: "demo", created: new Date().toISOString() };
+  await env.LINKS.put(`link:${slug}`, JSON.stringify(link), { expirationTtl: 2592000 });
+  return json({ slug, short: `${url.origin}/${slug}` }, 201);
+}
+
 async function signup(request: Request, env: Env) {
   const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
   const day = Math.floor(Date.now() / 86400000);
@@ -337,6 +363,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     const { pathname } = url;
 
     if (pathname === "/api/signup" && request.method === "POST") return signup(request, env);
+    if (pathname === "/api/demo" && request.method === "POST") return demoLink(request, env, url);
     if (pathname === "/api/me") return me(request, env);
     if (pathname === "/api/links" && request.method === "POST") return createLink(request, env, url);
     if (pathname === "/api/links" && request.method === "GET") return listLinks(request, env);

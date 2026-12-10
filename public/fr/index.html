@@ -70,6 +70,16 @@
   .cta.ghost { background: transparent; border: 1px solid var(--border); color: var(--mut); margin-left: 12px; font-weight: 600; }
   .cta.ghost:hover { color: var(--fg); border-color: var(--mut); }
 
+  .trywrap { position: relative; max-width: 620px; margin: 44px auto 0; }
+  .trybox { display: flex; gap: 10px; width: 100%; }
+  .trybox input { flex: 1; padding: 14px 18px; border-radius: 10px; border: 1px solid var(--border); background: var(--card); color: var(--fg); font-size: 14px; font-family: inherit; }
+  .trybox input:focus { outline: none; border-color: var(--cash); }
+  .trybox button { padding: 14px 22px; border-radius: 10px; border: none; background: var(--cash); color: var(--cash-dark); font-weight: 700; font-size: 14px; cursor: pointer; white-space: nowrap; }
+  .trybox button:hover { filter: brightness(1.12); }
+  #tryOut { position: absolute; left: 0; right: 0; top: calc(100% + 8px); font-size: 14px; }
+  #tryOut a { color: var(--cash); font-weight: 700; }
+  #tryOut .err { color: #f28b82; }
+
   .term {
     text-align: left; background: var(--card); border: 1px solid var(--border);
     border-radius: 14px; margin: 56px auto 0; max-width: 640px; overflow: hidden;
@@ -115,6 +125,14 @@
     <p>Un seul appel API pour raccourcir n'importe quelle URL. Suivez chaque clic. Rapide partout, toujours en ligne — zéro infrastructure à gérer.</p>
     <a class="cta" href="/dash">Obtenir ma clé API — gratuit</a>
     <a class="cta ghost" href="#pricing">Voir les tarifs</a>
+
+    <div class="trywrap">
+      <div class="trybox">
+        <input id="tryUrl" type="url" placeholder="Collez un lien long — testez sans compte" />
+        <button onclick="tryShorten()">Raccourcir →</button>
+      </div>
+      <div id="tryOut"></div>
+    </div>
 
     <div class="term">
       <div class="termbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
@@ -162,8 +180,24 @@ curl -X POST <span class="g">https://snip.studioliveagency.workers.dev/api/links
   <footer>
     <span>snip. — liens courts, vraies stats.</span>
     <span><a href="/privacy" style="color:var(--mut)">Confidentialité</a> · <a href="/terms" style="color:var(--mut)">Conditions</a> · <a href="/abuse" style="color:var(--mut)">Signaler un abus</a> · <a href="https://github.com/studioliveagency-dev/snip" style="color:var(--mut)">GitHub</a></span>
-    <span>Propulsé par Cloudflare Workers</span>
+    <span>Propulsé par Cloudflare Workers · par <a href="https://github.com/studioliveagency-dev" style="color:var(--mut)">Studio Live Agency</a></span>
   </footer>
 </div>
+<script>
+async function tryShorten() {
+  const out = document.getElementById("tryOut");
+  const v = document.getElementById("tryUrl").value.trim();
+  if (!v) return;
+  out.innerHTML = "…";
+  try {
+    const r = await fetch("/api/demo", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url: v }) });
+    const d = await r.json();
+    out.innerHTML = r.ok
+      ? `→ <a href="${d.short}" target="_blank">${d.short}</a> <span style="color:var(--mut);font-size:12px">(lien démo, expire dans 30 jours)</span>`
+      : `<span class="err">${d.error === "rate_limited" ? "Limite démo atteinte — créez une clé gratuite pour des liens illimités" : "URL invalide"}</span>`;
+  } catch { out.innerHTML = '<span class="err">Erreur réseau</span>'; }
+}
+document.getElementById("tryUrl").addEventListener("keydown", (e) => { if (e.key === "Enter") tryShorten(); });
+</script>
 </body>
 </html>
