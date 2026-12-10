@@ -44,6 +44,7 @@
     <div class="panel">
       <h3>New short link</h3>
       <div class="row"><input id="targetUrl" placeholder="https://your-long-url.com/page" /><input id="slug" placeholder="custom slug (optional)" /><button onclick="createLink()">Shorten</button></div>
+      <div class="row"><input id="iosUrl" placeholder="iOS URL (Pro — optional)" /><input id="androidUrl" placeholder="Android URL (Pro — optional)" /></div>
       <div class="err" id="linkErr"></div>
     </div>
     <div class="panel">
@@ -54,7 +55,7 @@
     <div class="panel" id="billing">
       <h3>Billing</h3>
       <p class="mut" id="billMsg">Free plan — 25 links included.</p>
-      <div class="row"><button onclick="upgrade()">Pro — $7/mo</button><button onclick="upgrade('annual')">Pro — $70/yr (2 months free)</button></div>
+      <div class="row"><button onclick="upgrade()">Pro — $7/mo</button><button onclick="upgrade('annual')">Pro — $70/yr (2 months free)</button><button onclick="upgrade('lifetime')">Lifetime — $29 once</button></div>
       <div class="err" id="billErr"></div>
     </div>
   </div>
@@ -100,8 +101,10 @@ async function createLink() {
   $("linkErr").textContent = "";
   const body = { url: $("targetUrl").value };
   if ($("slug").value.trim()) body.slug = $("slug").value.trim();
+  if ($("iosUrl").value.trim()) body.ios_url = $("iosUrl").value.trim();
+  if ($("androidUrl").value.trim()) body.android_url = $("androidUrl").value.trim();
   const r = await api("/api/links", { method: "POST", body: JSON.stringify(body) });
-  if (!r.ok) return $("linkErr").textContent = r.d.error === "link_limit_reached" ? `Limit reached (${r.d.limit}). Upgrade to Pro.` : (r.d.error || "error");
+  if (!r.ok) return $("linkErr").textContent = r.d.error === "link_limit_reached" ? `Limit reached (${r.d.limit}). Upgrade to Pro.` : r.d.error === "device_routing_is_pro" ? "Device routing is a Pro feature." : (r.d.error || "error");
   $("targetUrl").value = ""; $("slug").value = "";
   showApp();
 }
@@ -127,7 +130,7 @@ async function stats(slug, btn) {
   btn.closest("tr").after(tr);
 }
 async function upgrade(plan) {
-  const r = await api(`/api/checkout${plan === "annual" ? "?plan=annual" : ""}`, { method: "POST" });
+  const r = await api(`/api/checkout${plan ? `?plan=${plan}` : ""}`, { method: "POST" });
   if (!r.ok) return $("billErr").textContent = r.d.error === "billing_not_configured" ? "Billing coming soon." : (r.d.error || "error");
   location.href = r.d.checkout_url;
 }

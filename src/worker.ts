@@ -14,6 +14,8 @@ interface LinkData {
   url: string;
   owner: string;
   created: string;
+  ios_url?: string;
+  android_url?: string;
 }
 
 interface UserData {
@@ -94,13 +96,19 @@ async function createLink(request: Request, env: Env, url: URL) {
   const user = await getUser(request, env);
   if (!user) return json({ error: "unauthorized" }, 401);
 
-  let body: { url?: string; slug?: string };
+  let body: { url?: string; slug?: string; ios_url?: string; android_url?: string };
   try {
     body = await request.json();
   } catch {
     return json({ error: "invalid json" }, 400);
   }
   if (!body.url || !isValidUrl(body.url)) return json({ error: "invalid url" }, 400);
+  if (body.ios_url || body.android_url) {
+    if (user.data.plan !== "pro") return json({ error: "device_routing_is_pro", upgrade: "/dash#billing" }, 402);
+    if ((body.ios_url && !isValidUrl(body.ios_url)) || (body.android_url && !isValidUrl(body.android_url))) {
+      return json({ error: "invalid url" }, 400);
+    }
+  }
 
   const limit = parseInt(user.data.plan === "pro" ? env.PRO_LINK_LIMIT : env.FREE_LINK_LIMIT, 10);
   const count = parseInt((await env.USERS.get(`count:${user.key}`)) ?? "0", 10);
@@ -121,6 +129,8 @@ async function createLink(request: Request, env: Env, url: URL) {
   }
 
   const link: LinkData = { url: body.url, owner: user.key, created: new Date().toISOString() };
+  if (body.ios_url) link.ios_url = body.ios_url;
+  if (body.android_url) link.android_url = body.android_url;
   await env.LINKS.put(`link:${slug}`, JSON.stringify(link));
   await env.USERS.put(`count:${user.key}`, String(count + 1));
   const owned = (await env.USERS.get<string[]>(`links:${user.key}`, "json")) ?? [];
@@ -273,20 +283,51 @@ function redirectToLink(request: Request, env: Env, ctx: ExecutionContext, slug:
   } catch {
     // analytics failure must not break the redirect
   }
-  return Response.redirect(link.url, 302);
+  const ua = request.headers.get("user-agent") ?? "";
+  const target = /iPhone|iPad|iPod/i.test(ua) && link.ios_url
+    ? link.ios_url
+    : /Android/i.test(ua) && link.android_url
+      ? link.android_url
+      : link.url;
+  return Response.redirect(target, 302);
 }
 
 async function createCheckout(request: Request, env: Env, url: URL) {
   const user = await getUser(request, env);
   if (!user) return json({ error: "unauthorized" }, 401);
-  const priceId =
-    url.searchParams.get("plan") === "annual"
-      ? await env.USERS.get("stripe:price_annual")
-      : env.STRIPE_PRICE_ID;
-  if (!env.STRIPE_SECRET_KEY || !priceId) {
-    return json({ error: "billing_not_configured" }, 503);
+  if (!env.STRIPE_SECRET_KEY) return json({ error: "billing_not_configured" }, 503);
+  const plan = url.searchParams.get("plan");
+  let body: URLSearchParams;
+  if (plan === "lifetime") {
+    body = new URLSearchParams({
+      mode: "payment",
+      "line_items[0][price_data][currency]": "cad",
+      "line_items[0][price_data][unit_amount]": "2900",
+      "line_items[0][price_data][product_data][name]": "Snip Lifetime",
+      "line_items[0][price_data][product_data][tax_code]": "txcd_10103000",
+      "line_items[0][quantity]": "1",
+      customer_email: user.data.email,
+      client_reference_id: user.key,
+      allow_promotion_codes: "true",
+      success_url: `${url.origin}/dash?upgraded=1`,
+      cancel_url: `${url.origin}/dash`,
+    });
+    const res = await fetch("https://api.stripe.com/v1/checkout/sessions", {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${env.STRIPE_SECRET_KEY}`,
+        "content-type": "application/x-www-form-urlencoded",
+      },
+      body,
+    });
+    const session = (await res.json()) as { url?: string; error?: { message?: string } };
+    if (!res.ok || !session.url) return json({ error: session.error?.message ?? "stripe_error" }, 502);
+    await funnel(env, "checkout");
+    return json({ checkout_url: session.url });
   }
-  const body = new URLSearchParams({
+  const priceId = plan === "annual" ? await env.USERS.get("stripe:price_annual") : env.STRIPE_PRICE_ID;
+  if (!priceId) return json({ error: "billing_not_configured" }, 503);
+  body = new URLSearchParams({
     mode: "subscription",
     "line_items[0][price]": priceId,
     "line_items[0][quantity]": "1",

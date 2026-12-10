@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Free UTM Link Builder — snip.</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Free UTM link builder: tag your campaign URLs in seconds, then shorten and track every click. No signup required.">
+<style>
+:root{--bg:#0a0a0c;--card:#111114;--border:#232329;--fg:#f4f4f5;--mut:#8e8e96;--cash:#22c55e;--cash-dark:#14532d}
+*{box-sizing:border-box;margin:0}
+body{font-family:"Inter",-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--fg);line-height:1.6}
+.wrap{max-width:680px;margin:0 auto;padding:60px 24px}
+a{color:var(--cash)}
+h1{font-size:30px;letter-spacing:-1px;margin-bottom:8px}
+.sub{color:var(--mut);margin-bottom:30px}
+label{display:block;font-size:13px;color:var(--mut);margin-top:16px}
+input{width:100%;padding:12px 14px;border-radius:8px;border:1px solid var(--border);background:var(--card);color:var(--fg);font-size:14px;margin-top:4px}
+input:focus{outline:none;border-color:var(--cash)}
+.out{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px;margin-top:24px;word-break:break-all;font-family:ui-monospace,monospace;font-size:13px;color:var(--cash);display:none}
+button{margin-top:20px;padding:12px 24px;border:none;border-radius:8px;background:var(--cash);color:var(--cash-dark);font-weight:700;cursor:pointer}
+.ghost{background:transparent;border:1px solid var(--border);color:var(--mut);margin-left:8px}
+.note{color:var(--mut);font-size:12px;margin-top:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<p><a href="/">← snip.</a></p>
+<h1>Free UTM Link Builder</h1>
+<p class="sub">Tag your campaign URL, then shorten it and track every click — free, no account needed.</p>
+
+<label>Destination URL<input id="u" placeholder="https://yoursite.com/landing"></label>
+<label>Source (utm_source)<input id="s" placeholder="twitter, newsletter, reddit…"></label>
+<label>Medium (utm_medium)<input id="m" placeholder="social, email, cpc…"></label>
+<label>Campaign (utm_campaign)<input id="c" placeholder="launch2026, blackfriday…"></label>
+<label>Content (utm_content, optional)<input id="ct" placeholder="variant A, link in bio…"></label>
+
+<button onclick="build()">Build tagged link</button>
+<button class="ghost" onclick="shorten()">Build + shorten it</button>
+
+<div class="out" id="out"></div>
+<p class="note" id="note"></p>
+</div>
+<script>
+function tagged() {
+  const base = document.getElementById("u").value.trim();
+  if (!base) return null;
+  try { new URL(base); } catch { return null; }
+  const p = new URLSearchParams();
+  if (s.value.trim()) p.set("utm_source", s.value.trim());
+  if (m.value.trim()) p.set("utm_medium", m.value.trim());
+  if (c.value.trim()) p.set("utm_campaign", c.value.trim());
+  if (ct.value.trim()) p.set("utm_content", ct.value.trim());
+  const q = p.toString();
+  return q ? base + (base.includes("?") ? "&" : "?") + q : base;
+}
+function build() {
+  const t = tagged();
+  const out = document.getElementById("out");
+  out.style.display = "block";
+  out.textContent = t || "Enter a valid URL first";
+}
+async function shorten() {
+  const t = tagged();
+  if (!t) { build(); return; }
+  const out = document.getElementById("out");
+  out.style.display = "block"; out.textContent = "…";
+  const r = await fetch("/api/demo", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url: t }) });
+  const d = await r.json();
+  if (r.ok) {
+    out.innerHTML = `<a href="${d.short}">${d.short}</a>`;
+    document.getElementById("note").innerHTML = "Tagged + shortened (demo link, 30 days). <a href='/dash'>Create a free account</a> to keep it forever and see live click stats.";
+  } else {
+    out.textContent = t;
+    document.getElementById("note").textContent = "Demo limit reached — create a free key to shorten more.";
+  }
+}
+const s=document.getElementById("s"),m=document.getElementById("m"),c=document.getElementById("c"),ct=document.getElementById("ct");
+</script>
+</body>
+</html>
