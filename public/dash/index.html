@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Snip — Dashboard</title>
+<style>
+  :root { --bg: #0b0d10; --fg: #e8eaed; --mut: #9aa0a6; --acc: #6ee7b7; --card: #14171b; --err: #f28b82; }
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: ui-monospace, Menlo, Consolas, monospace; background: var(--bg); color: var(--fg); }
+  .wrap { max-width: 820px; margin: 0 auto; padding: 24px 20px 60px; }
+  nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+  .logo { font-weight: 700; color: var(--acc); font-size: 20px; text-decoration: none; }
+  .panel { background: var(--card); border: 1px solid #23282e; border-radius: 10px; padding: 24px; margin-bottom: 20px; }
+  input, button { font: inherit; padding: 10px 14px; border-radius: 8px; border: 1px solid #2a2f35; background: #0e1114; color: var(--fg); }
+  input { width: 100%; margin: 6px 0; }
+  button { background: var(--acc); color: #0b0d10; font-weight: 700; border: none; cursor: pointer; }
+  button.ghost { background: transparent; border: 1px solid #2a2f35; color: var(--fg); }
+  .key { word-break: break-all; background: #0e1114; padding: 12px; border-radius: 8px; margin-top: 10px; font-size: 13px; color: var(--acc); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid #23282e; }
+  th { color: var(--mut); font-weight: 400; }
+  td a { color: var(--acc); }
+  .mut { color: var(--mut); font-size: 13px; }
+  .err { color: var(--err); font-size: 13px; margin-top: 8px; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .row input { flex: 1; min-width: 180px; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav><a class="logo" href="/">snip_</a><span class="mut" id="planBadge"></span></nav>
+
+  <div class="panel" id="signupPanel">
+    <h3>Get your free API key</h3>
+    <p class="mut">Enter your email. Your API key is shown once — save it.</p>
+    <div class="row"><input id="email" type="email" placeholder="you@example.com" /><button onclick="signup()">Create key</button></div>
+    <div id="keyOut"></div><div class="err" id="signupErr"></div>
+    <p class="mut" style="margin-top:14px">Already have a key? <input id="existingKey" placeholder="snip_..." /><button class="ghost" onclick="loadKey()">Load dashboard</button></p>
+  </div>
+
+  <div class="hidden" id="appPanel">
+    <div class="panel">
+      <h3>New short link</h3>
+      <div class="row"><input id="targetUrl" placeholder="https://your-long-url.com/page" /><input id="slug" placeholder="custom slug (optional)" /><button onclick="createLink()">Shorten</button></div>
+      <div class="err" id="linkErr"></div>
+    </div>
+    <div class="panel">
+      <h3>Your links</h3>
+      <table><thead><tr><th>Short</th><th>Destination</th><th>Clicks</th><th></th></tr></thead><tbody id="linksBody"></tbody></table>
+      <p class="mut" id="usage"></p>
+    </div>
+    <div class="panel" id="billing">
+      <h3>Billing</h3>
+      <p class="mut" id="billMsg">Free plan — 25 links included.</p>
+      <button onclick="upgrade()">Upgrade to Pro — $5/mo</button>
+      <div class="err" id="billErr"></div>
+    </div>
+  </div>
+</div>
+<script>
+let KEY = localStorage.getItem("snip_key") || "";
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const api = (path, opts = {}) => fetch(path, { ...opts, headers: { authorization: `Bearer ${KEY}`, "content-type": "application/json", ...(opts.headers || {}) } }).then(r => r.json().then(d => ({ ok: r.ok, status: r.status, d })));
+
+async function signup() {
+  $("signupErr").textContent = "";
+  const r = await api("/api/signup", { method: "POST", body: JSON.stringify({ email: $("email").value }) });
+  if (!r.ok) return $("signupErr").textContent = r.d.error || "error";
+  KEY = r.d.api_key; localStorage.setItem("snip_key", KEY);
+  $("keyOut").innerHTML = `<div class="key">${esc(KEY)}</div>`;
+  showApp();
+}
+function loadKey() { KEY = $("existingKey").value.trim(); localStorage.setItem("snip_key", KEY); showApp(); }
+async function showApp() {
+  const r = await api("/api/me");
+  if (!r.ok) { $("signupErr").textContent = "Invalid key"; return; }
+  $("signupPanel").classList.add("hidden"); $("appPanel").classList.remove("hidden");
+  $("planBadge").textContent = `${r.d.plan.toUpperCase()} — ${r.d.links_used}/${r.d.links_limit} links`;
+  $("usage").textContent = `${r.d.links_used} / ${r.d.links_limit} links used`;
+  if (r.d.plan === "pro") $("billing").classList.add("hidden");
+  refresh();
+}
+async function refresh() {
+  const r = await api("/api/links");
+  if (!r.ok) return;
+  $("linksBody").innerHTML = "";
+  for (const l of r.d.links) {
+    const s = await api(`/api/links/${l.slug}`);
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td><a href="/${esc(l.slug)}" target="_blank">/${esc(l.slug)}</a></td><td class="mut">${esc(l.url.slice(0,50))}</td><td>${s.ok ? s.d.clicks : "—"}</td><td><button class="ghost" onclick="del('${esc(l.slug)}')">del</button></td>`;
+    $("linksBody").appendChild(tr);
+  }
+}
+async function createLink() {
+  $("linkErr").textContent = "";
+  const body = { url: $("targetUrl").value };
+  if ($("slug").value.trim()) body.slug = $("slug").value.trim();
+  const r = await api("/api/links", { method: "POST", body: JSON.stringify(body) });
+  if (!r.ok) return $("linkErr").textContent = r.d.error === "link_limit_reached" ? `Limit reached (${r.d.limit}). Upgrade to Pro.` : (r.d.error || "error");
+  $("targetUrl").value = ""; $("slug").value = "";
+  showApp();
+}
+async function del(slug) { await api(`/api/links/${slug}`, { method: "DELETE" }); showApp(); }
+async function upgrade() {
+  const r = await api("/api/checkout", { method: "POST" });
+  if (!r.ok) return $("billErr").textContent = r.d.error === "billing_not_configured" ? "Billing coming soon." : (r.d.error || "error");
+  location.href = r.d.checkout_url;
+}
+if (KEY) showApp();
+</script>
+</body>
+</html>

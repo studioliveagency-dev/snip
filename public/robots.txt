@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /dash
+Disallow: /api
+
+Sitemap: https://snip.studioliveagency.workers.dev/sitemap.xml

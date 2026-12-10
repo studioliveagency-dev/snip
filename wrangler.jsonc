@@ -1,0 +1,26 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "snip",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-12-09",
+  "assets": {
+    "directory": "./public",
+    "not_found_handling": "none"
+  },
+  "kv_namespaces": [
+    { "binding": "LINKS", "id": "857ca6cc080644b1b5b488a7bb68e72c" },
+    { "binding": "USERS", "id": "1eb7089ccf07499f9c7dff2b9af3724d" }
+  ],
+  // Analytics Engine: re-enable after claiming into a real account
+  // "analytics_engine_datasets": [
+  //   { "binding": "CLICKS", "dataset": "snip_clicks" }
+  // ],
+  "vars": {
+    "FREE_LINK_LIMIT": "25",
+    "PRO_LINK_LIMIT": "10000",
+    "STRIPE_PRICE_ID": "price_1UkxPA3lUMuN9eQzWYYvqafN"
+  },
+  "observability": {
+    "enabled": true
+  }
+}

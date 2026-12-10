@@ -1,0 +1,294 @@
+export interface Env {
+  LINKS: KVNamespace;
+  USERS: KVNamespace;
+  CLICKS?: AnalyticsEngineDataset;
+  FREE_LINK_LIMIT: string;
+  PRO_LINK_LIMIT: string;
+  STRIPE_SECRET_KEY?: string;
+  STRIPE_WEBHOOK_SECRET?: string;
+  STRIPE_PRICE_ID?: string;
+}
+
+interface LinkData {
+  url: string;
+  owner: string;
+  created: string;
+}
+
+interface UserData {
+  email: string;
+  plan: "free" | "pro";
+  stripeCustomerId?: string;
+  created: string;
+}
+
+const RESERVED = new Set(["api", "dash", "dashboard", "favicon.ico", "robots.txt", "sitemap.xml", "url-shortener-api.html"]);
+const SLUG_RE = /^[a-zA-Z0-9_-]{3,32}$/;
+
+const json = (data: unknown, status = 200) =>
+  new Response(JSON.stringify(data), {
+    status,
+    headers: { "content-type": "application/json" },
+  });
+
+const rand = (len: number) => {
+  const chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+  const bytes = crypto.getRandomValues(new Uint8Array(len));
+  return Array.from(bytes, (b) => chars[b % chars.length]).join("");
+};
+
+async function getUser(request: Request, env: Env): Promise<{ key: string; data: UserData } | null> {
+  const auth = request.headers.get("authorization");
+  if (!auth?.startsWith("Bearer ")) return null;
+  const key = auth.slice(7);
+  const data = await env.USERS.get<UserData>(`user:${key}`, "json");
+  return data ? { key, data } : null;
+}
+
+function isValidUrl(raw: string): boolean {
+  try {
+    const u = new URL(raw);
+    return u.protocol === "http:" || u.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+async function createLink(request: Request, env: Env, url: URL) {
+  const user = await getUser(request, env);
+  if (!user) return json({ error: "unauthorized" }, 401);
+
+  let body: { url?: string; slug?: string };
+  try {
+    body = await request.json();
+  } catch {
+    return json({ error: "invalid json" }, 400);
+  }
+  if (!body.url || !isValidUrl(body.url)) return json({ error: "invalid url" }, 400);
+
+  const limit = parseInt(user.data.plan === "pro" ? env.PRO_LINK_LIMIT : env.FREE_LINK_LIMIT, 10);
+  const count = parseInt((await env.USERS.get(`count:${user.key}`)) ?? "0", 10);
+  if (count >= limit) {
+    return json({ error: "link_limit_reached", limit, upgrade: "/dash#billing" }, 402);
+  }
+
+  let slug = body.slug?.trim();
+  if (slug) {
+    if (!SLUG_RE.test(slug) || RESERVED.has(slug.toLowerCase())) {
+      return json({ error: "invalid_slug" }, 400);
+    }
+    if (await env.LINKS.get(`link:${slug}`)) return json({ error: "slug_taken" }, 409);
+  } else {
+    do {
+      slug = rand(7);
+    } while (await env.LINKS.get(`link:${slug}`));
+  }
+
+  const link: LinkData = { url: body.url, owner: user.key, created: new Date().toISOString() };
+  await env.LINKS.put(`link:${slug}`, JSON.stringify(link));
+  await env.USERS.put(`count:${user.key}`, String(count + 1));
+  const owned = (await env.USERS.get<string[]>(`links:${user.key}`, "json")) ?? [];
+  owned.push(slug);
+  await env.USERS.put(`links:${user.key}`, JSON.stringify(owned));
+
+  return json({ slug, short: `${url.origin}/${slug}`, url: body.url }, 201);
+}
+
+async function listLinks(request: Request, env: Env) {
+  const user = await getUser(request, env);
+  if (!user) return json({ error: "unauthorized" }, 401);
+  const slugs = (await env.USERS.get<string[]>(`links:${user.key}`, "json")) ?? [];
+  const links = await Promise.all(
+    slugs.map(async (slug) => {
+      const link = await env.LINKS.get<LinkData>(`link:${slug}`, "json");
+      return link ? { slug, url: link.url, created: link.created } : null;
+    })
+  );
+  return json({ plan: user.data.plan, links: links.filter(Boolean) });
+}
+
+async function deleteLink(request: Request, env: Env, slug: string) {
+  const user = await getUser(request, env);
+  if (!user) return json({ error: "unauthorized" }, 401);
+  const link = await env.LINKS.get<LinkData>(`link:${slug}`, "json");
+  if (!link || link.owner !== user.key) return json({ error: "not_found" }, 404);
+  await env.LINKS.delete(`link:${slug}`);
+  const owned = ((await env.USERS.get<string[]>(`links:${user.key}`, "json")) ?? []).filter((s) => s !== slug);
+  await env.USERS.put(`links:${user.key}`, JSON.stringify(owned));
+  const count = parseInt((await env.USERS.get(`count:${user.key}`)) ?? "1", 10);
+  await env.USERS.put(`count:${user.key}`, String(Math.max(0, count - 1)));
+  return json({ ok: true });
+}
+
+async function signup(request: Request, env: Env) {
+  const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
+  const day = Math.floor(Date.now() / 86400000);
+  const rlKey = `rl:signup:${ip}:${day}`;
+  const attempts = parseInt((await env.USERS.get(rlKey)) ?? "0", 10);
+  if (attempts >= 10) return json({ error: "rate_limited" }, 429);
+  await env.USERS.put(rlKey, String(attempts + 1), { expirationTtl: 90000 });
+
+  let body: { email?: string };
+  try {
+    body = await request.json();
+  } catch {
+    return json({ error: "invalid json" }, 400);
+  }
+  if (!body.email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(body.email)) {
+    return json({ error: "invalid email" }, 400);
+  }
+  const existing = await env.USERS.get(`email:${body.email}`);
+  if (existing) return json({ error: "email_taken" }, 409);
+
+  const apiKey = `snip_${rand(32)}`;
+  const user: UserData = { email: body.email, plan: "free", created: new Date().toISOString() };
+  await env.USERS.put(`user:${apiKey}`, JSON.stringify(user));
+  await env.USERS.put(`email:${body.email}`, apiKey);
+  return json({ api_key: apiKey, plan: "free" }, 201);
+}
+
+async function me(request: Request, env: Env) {
+  const user = await getUser(request, env);
+  if (!user) return json({ error: "unauthorized" }, 401);
+  const count = parseInt((await env.USERS.get(`count:${user.key}`)) ?? "0", 10);
+  const limit = parseInt(user.data.plan === "pro" ? env.PRO_LINK_LIMIT : env.FREE_LINK_LIMIT, 10);
+  return json({ email: user.data.email, plan: user.data.plan, links_used: count, links_limit: limit });
+}
+
+async function linkStats(request: Request, env: Env, slug: string) {
+  const user = await getUser(request, env);
+  if (!user) return json({ error: "unauthorized" }, 401);
+  const link = await env.LINKS.get<LinkData>(`link:${slug}`, "json");
+  if (!link || link.owner !== user.key) return json({ error: "not_found" }, 404);
+  const clicks = parseInt((await env.LINKS.get(`count:${slug}`)) ?? "0", 10);
+  return json({ slug, url: link.url, clicks });
+}
+
+function redirectToLink(request: Request, env: Env, ctx: ExecutionContext, slug: string, link: LinkData) {
+  ctx.waitUntil(
+    (async () => {
+      const raw = await env.LINKS.get(`count:${slug}`);
+      const count = parseInt(raw ?? "0", 10) + 1;
+      await env.LINKS.put(`count:${slug}`, String(count));
+    })()
+  );
+  try {
+    env.CLICKS?.writeDataPoint({
+      blobs: [slug, link.url, request.headers.get("referer") ?? "", request.headers.get("user-agent") ?? ""],
+      doubles: [Date.now()],
+      indexes: [slug],
+    });
+  } catch {
+    // analytics failure must not break the redirect
+  }
+  return Response.redirect(link.url, 302);
+}
+
+async function createCheckout(request: Request, env: Env, origin: string) {
+  const user = await getUser(request, env);
+  if (!user) return json({ error: "unauthorized" }, 401);
+  if (!env.STRIPE_SECRET_KEY || !env.STRIPE_PRICE_ID) {
+    return json({ error: "billing_not_configured" }, 503);
+  }
+  const body = new URLSearchParams({
+    mode: "subscription",
+    "line_items[0][price]": env.STRIPE_PRICE_ID,
+    "line_items[0][quantity]": "1",
+    customer_email: user.data.email,
+    client_reference_id: user.key,
+    success_url: `${origin}/dash?upgraded=1`,
+    cancel_url: `${origin}/dash`,
+  });
+  const res = await fetch("https://api.stripe.com/v1/checkout/sessions", {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${env.STRIPE_SECRET_KEY}`,
+      "content-type": "application/x-www-form-urlencoded",
+    },
+    body,
+  });
+  const session = (await res.json()) as { url?: string; error?: { message?: string } };
+  if (!res.ok || !session.url) return json({ error: session.error?.message ?? "stripe_error" }, 502);
+  return json({ checkout_url: session.url });
+}
+
+async function verifyStripeSignature(payload: string, header: string, secret: string): Promise<boolean> {
+  const parts = Object.fromEntries(header.split(",").map((p) => p.split("=", 2) as [string, string]));
+  const ts = parts.t;
+  const sig = parts.v1;
+  if (!ts || !sig) return false;
+  if (Math.abs(Date.now() / 1000 - parseInt(ts, 10)) > 300) return false;
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const mac = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${ts}.${payload}`));
+  const expected = Array.from(new Uint8Array(mac), (b) => b.toString(16).padStart(2, "0")).join("");
+  return expected === sig;
+}
+
+async function getWebhookSecret(env: Env): Promise<string | undefined> {
+  return env.STRIPE_WEBHOOK_SECRET ?? (await env.USERS.get("stripe:whsec")) ?? undefined;
+}
+
+async function stripeWebhook(request: Request, env: Env) {
+  const secret = await getWebhookSecret(env);
+  if (!secret) return json({ error: "not_configured" }, 503);
+  const payload = await request.text();
+  const sig = request.headers.get("stripe-signature") ?? "";
+  if (!(await verifyStripeSignature(payload, sig, secret))) {
+    return json({ error: "bad_signature" }, 400);
+  }
+  const event = JSON.parse(payload) as {
+    type: string;
+    data: { object: { client_reference_id?: string; customer?: string; subscription?: string; status?: string } };
+  };
+  const obj = event.data.object;
+  if (event.type === "checkout.session.completed" && obj.client_reference_id) {
+    const key = obj.client_reference_id;
+    const user = await env.USERS.get<UserData>(`user:${key}`, "json");
+    if (user) {
+      user.plan = "pro";
+      user.stripeCustomerId = obj.customer;
+      await env.USERS.put(`user:${key}`, JSON.stringify(user));
+      if (obj.customer) await env.USERS.put(`customer:${obj.customer}`, key);
+    }
+  }
+  if (event.type === "customer.subscription.deleted" && obj.customer) {
+    const key = await env.USERS.get(`customer:${obj.customer}`);
+    // fall back to scanning not possible in KV; store reverse index at checkout time via client_reference_id
+    if (key) {
+      const user = await env.USERS.get<UserData>(`user:${key}`, "json");
+      if (user) {
+        user.plan = "free";
+        await env.USERS.put(`user:${key}`, JSON.stringify(user));
+      }
+    }
+  }
+  return json({ received: true });
+}
+
+export default {
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+    const url = new URL(request.url);
+    const { pathname } = url;
+
+    if (pathname === "/api/signup" && request.method === "POST") return signup(request, env);
+    if (pathname === "/api/me") return me(request, env);
+    if (pathname === "/api/links" && request.method === "POST") return createLink(request, env, url);
+    if (pathname === "/api/links" && request.method === "GET") return listLinks(request, env);
+    if (pathname === "/api/checkout" && request.method === "POST") return createCheckout(request, env, url.origin);
+    if (pathname === "/api/stripe-webhook" && request.method === "POST") return stripeWebhook(request, env);
+
+    const linkMatch = pathname.match(/^\/api\/links\/([a-zA-Z0-9_-]{3,32})$/);
+    if (linkMatch) {
+      if (request.method === "GET") return linkStats(request, env, linkMatch[1]);
+      if (request.method === "DELETE") return deleteLink(request, env, linkMatch[1]);
+    }
+
+    const slug = pathname.slice(1);
+    if (request.method === "GET" && slug && !RESERVED.has(slug.toLowerCase())) {
+      const link = await env.LINKS.get<LinkData>(`link:${slug}`, "json");
+      if (link) return redirectToLink(request, env, ctx, slug, link);
+    }
+
+    return new Response("Not found", { status: 404 });
+  },
+} satisfies ExportedHandler<Env>;

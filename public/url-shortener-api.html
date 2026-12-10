@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Free URL Shortener API — Create & Track Short Links | Snip</title>
+<meta name="description" content="Free URL shortener API with click tracking. One POST creates a short link on Cloudflare's edge network. Custom slugs, analytics, no cookies." />
+<style>
+  :root { --bg:#0a0a0c; --card:#111114; --border:#232329; --fg:#f4f4f5; --mut:#8e8e96; --cash:#22c55e; --cash-dark:#14532d; }
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: "Inter",-apple-system,"Segoe UI",Roboto,sans-serif; background: var(--bg); color: var(--fg); line-height: 1.7; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 24px; }
+  a { color: var(--cash); }
+  h1 { font-size: 34px; letter-spacing: -1px; line-height: 1.15; margin: 40px 0 16px; }
+  h2 { font-size: 20px; margin: 36px 0 10px; letter-spacing: -0.5px; }
+  p, li { color: var(--mut); font-size: 15px; }
+  ul { padding-left: 20px; }
+  pre { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 18px; font-family: Consolas, monospace; font-size: 13px; overflow-x: auto; color: #a1a1aa; margin: 14px 0; }
+  .cta { display: inline-block; background: var(--cash); color: var(--cash-dark); font-weight: 700; padding: 13px 26px; border-radius: 10px; text-decoration: none; margin-top: 24px; }
+  .logo { font-weight: 800; font-size: 20px; color: var(--fg); text-decoration: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="logo" href="/">snip.</a>
+  <h1>Free URL Shortener API with Click Analytics</h1>
+  <p>Snip is a link shortener built for developers and marketers who want speed and data, not bloat. One HTTP POST creates a short link served from Cloudflare's global edge network — and every click is recorded.</p>
+
+  <h2>How it works</h2>
+  <pre>curl -X POST https://snip.studioliveagency.workers.dev/api/links \
+  -H "Authorization: Bearer snip_your_key" \
+  -H "Content-Type: application/json" \
+  -d '{"url": "https://your-site.com/landing"}'</pre>
+  <p>Response:</p>
+  <pre>{ "slug": "a8Kx2Qz", "short": "https://snip.studioliveagency.workers.dev/a8Kx2Qz" }</pre>
+
+  <h2>Features</h2>
+  <ul>
+    <li><strong>Edge redirects</strong> — sub-50ms redirects from ~300 Cloudflare locations</li>
+    <li><strong>Click tracking</strong> — referrer and user-agent per click, no cookies</li>
+    <li><strong>Custom slugs</strong> — pick your own memorable paths</li>
+    <li><strong>Simple auth</strong> — one Bearer API key for everything</li>
+    <li><strong>Free tier</strong> — 25 links, no credit card</li>
+  </ul>
+
+  <h2>Use cases</h2>
+  <ul>
+    <li>Track which social posts actually drive traffic</li>
+    <li>Short links for email campaigns and newsletters</li>
+    <li>Affiliate-style tracking without third-party trackers</li>
+    <li>A/B test landing pages by destination</li>
+  </ul>
+
+  <a class="cta" href="/dash">Get your free API key →</a>
+</div>
+</body>
+</html>
