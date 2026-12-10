@@ -37,10 +37,15 @@ const rand = (len: number) => {
   return Array.from(bytes, (b) => chars[b % chars.length]).join("");
 };
 
+async function hashKey(key: string): Promise<string> {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key));
+  return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 async function getUser(request: Request, env: Env): Promise<{ key: string; data: UserData } | null> {
   const auth = request.headers.get("authorization");
   if (!auth?.startsWith("Bearer ")) return null;
-  const key = auth.slice(7);
+  const key = await hashKey(auth.slice(7));
   const data = await env.USERS.get<UserData>(`user:${key}`, "json");
   return data ? { key, data } : null;
 }
@@ -141,9 +146,10 @@ async function signup(request: Request, env: Env) {
   if (existing) return json({ error: "email_taken" }, 409);
 
   const apiKey = `snip_${rand(32)}`;
+  const hashed = await hashKey(apiKey);
   const user: UserData = { email: body.email, plan: "free", created: new Date().toISOString() };
-  await env.USERS.put(`user:${apiKey}`, JSON.stringify(user));
-  await env.USERS.put(`email:${body.email}`, apiKey);
+  await env.USERS.put(`user:${hashed}`, JSON.stringify(user));
+  await env.USERS.put(`email:${body.email}`, hashed);
   return json({ api_key: apiKey, plan: "free" }, 201);
 }
 
@@ -184,20 +190,24 @@ function redirectToLink(request: Request, env: Env, ctx: ExecutionContext, slug:
   return Response.redirect(link.url, 302);
 }
 
-async function createCheckout(request: Request, env: Env, origin: string) {
+async function createCheckout(request: Request, env: Env, url: URL) {
   const user = await getUser(request, env);
   if (!user) return json({ error: "unauthorized" }, 401);
-  if (!env.STRIPE_SECRET_KEY || !env.STRIPE_PRICE_ID) {
+  const priceId =
+    url.searchParams.get("plan") === "annual"
+      ? await env.USERS.get("stripe:price_annual")
+      : env.STRIPE_PRICE_ID;
+  if (!env.STRIPE_SECRET_KEY || !priceId) {
     return json({ error: "billing_not_configured" }, 503);
   }
   const body = new URLSearchParams({
     mode: "subscription",
-    "line_items[0][price]": env.STRIPE_PRICE_ID,
+    "line_items[0][price]": priceId,
     "line_items[0][quantity]": "1",
     customer_email: user.data.email,
     client_reference_id: user.key,
-    success_url: `${origin}/dash?upgraded=1`,
-    cancel_url: `${origin}/dash`,
+    success_url: `${url.origin}/dash?upgraded=1`,
+    cancel_url: `${url.origin}/dash`,
   });
   const res = await fetch("https://api.stripe.com/v1/checkout/sessions", {
     method: "POST",
@@ -274,7 +284,7 @@ export default {
     if (pathname === "/api/me") return me(request, env);
     if (pathname === "/api/links" && request.method === "POST") return createLink(request, env, url);
     if (pathname === "/api/links" && request.method === "GET") return listLinks(request, env);
-    if (pathname === "/api/checkout" && request.method === "POST") return createCheckout(request, env, url.origin);
+    if (pathname === "/api/checkout" && request.method === "POST") return createCheckout(request, env, url);
     if (pathname === "/api/stripe-webhook" && request.method === "POST") return stripeWebhook(request, env);
 
     const linkMatch = pathname.match(/^\/api\/links\/([a-zA-Z0-9_-]{3,32})$/);
