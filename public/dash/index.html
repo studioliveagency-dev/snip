@@ -61,6 +61,7 @@
 </div>
 <script>
 let KEY = localStorage.getItem("snip_key") || "";
+let PLAN = "free";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const api = (path, opts = {}) => fetch(path, { ...opts, headers: { authorization: `Bearer ${KEY}`, "content-type": "application/json", ...(opts.headers || {}) } }).then(r => r.json().then(d => ({ ok: r.ok, status: r.status, d })));
@@ -77,6 +78,7 @@ function loadKey() { KEY = $("existingKey").value.trim(); localStorage.setItem("
 async function showApp() {
   const r = await api("/api/me");
   if (!r.ok) { $("signupErr").textContent = "Invalid key"; return; }
+  PLAN = r.d.plan;
   $("signupPanel").classList.add("hidden"); $("appPanel").classList.remove("hidden");
   $("planBadge").textContent = `${r.d.plan.toUpperCase()} — ${r.d.links_used}/${r.d.links_limit} links`;
   $("usage").textContent = `${r.d.links_used} / ${r.d.links_limit} links used`;
@@ -110,11 +112,18 @@ async function stats(slug, btn) {
   const r = await api(`/api/links/${slug}`);
   if (!r.ok) return;
   const days = r.d.daily ?? [];
+  const visible = PLAN === "pro" ? 30 : 7;
+  const shown = days.slice(-visible);
+  const locked = PLAN !== "pro" ? days.slice(0, days.length - visible) : [];
   const max = Math.max(1, ...days.map((d) => d.clicks));
-  const bars = days.map((d) => `<div title="${esc(d.date)}: ${d.clicks}" style="flex:1;background:var(--acc);border-radius:2px 2px 0 0;opacity:${d.clicks ? 1 : 0.15};height:${Math.max(2, Math.round((d.clicks / max) * 48))}px"></div>`).join("");
+  const bar = (d, lockedFlag) => `<div title="${lockedFlag ? "Pro only" : esc(d.date) + ": " + d.clicks}" style="flex:1;background:var(--acc);border-radius:2px 2px 0 0;opacity:${lockedFlag ? 0.12 : d.clicks ? 1 : 0.15};height:${Math.max(2, Math.round((d.clicks / max) * 48))}px"></div>`;
+  const bars = locked.map((d) => bar(d, true)).join("") + shown.map((d) => bar(d, false)).join("");
+  const upsell = PLAN !== "pro"
+    ? `<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:8px;background:linear-gradient(90deg,rgba(11,13,16,.85),rgba(11,13,16,.3) 60%,transparent)"><span class="mut" style="font-size:12px">🔒 Full 30-day analytics</span><button style="padding:4px 12px;font-size:12px" onclick="upgrade()">Go Pro — $7/mo</button></div>`
+    : "";
   const tr = document.createElement("tr");
   tr.className = "statsrow";
-  tr.innerHTML = `<td colspan="4"><div style="display:flex;align-items:flex-end;gap:1px;height:50px;padding:6px 0">${bars}</div><div class="mut" style="font-size:11px">last 30 days — ${r.d.clicks} total clicks</div></td>`;
+  tr.innerHTML = `<td colspan="4"><div style="position:relative"><div style="display:flex;align-items:flex-end;gap:1px;height:50px;padding:6px 0">${bars}</div>${upsell}</div><div class="mut" style="font-size:11px">${PLAN === "pro" ? "last 30 days" : "last 7 days (Pro shows 30)"} — ${r.d.clicks} total clicks</div></td>`;
   btn.closest("tr").after(tr);
 }
 async function upgrade(plan) {

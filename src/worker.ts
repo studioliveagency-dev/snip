@@ -1,6 +1,7 @@
 export interface Env {
   LINKS: KVNamespace;
   USERS: KVNamespace;
+  ASSETS: Fetcher;
   CLICKS?: AnalyticsEngineDataset;
   FREE_LINK_LIMIT: string;
   PRO_LINK_LIMIT: string;
@@ -341,7 +342,6 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     if (pathname === "/api/links" && request.method === "GET") return listLinks(request, env);
     if (pathname === "/api/checkout" && request.method === "POST") return createCheckout(request, env, url);
     if (pathname === "/api/stripe-webhook" && request.method === "POST") return stripeWebhook(request, env);
-    if (pathname === "/api/stripe-webhook" && request.method === "POST") return stripeWebhook(request, env);
 
     const linkMatch = pathname.match(/^\/api\/links\/([a-zA-Z0-9_-]{3,32})$/);
     if (linkMatch) {
@@ -361,6 +361,8 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
 
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
-    return withSec(await route(request, env, ctx));
+    const res = await route(request, env, ctx);
+    if (res.status === 404) return withSec(await env.ASSETS.fetch(request));
+    return withSec(res);
   },
 } satisfies ExportedHandler<Env>;

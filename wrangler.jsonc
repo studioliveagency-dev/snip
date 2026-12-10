@@ -5,7 +5,9 @@
   "compatibility_date": "2026-12-09",
   "assets": {
     "directory": "./public",
-    "not_found_handling": "none"
+    "binding": "ASSETS",
+    "not_found_handling": "none",
+    "run_worker_first": true
   },
   "kv_namespaces": [
     { "binding": "LINKS", "id": "857ca6cc080644b1b5b488a7bb68e72c" },
