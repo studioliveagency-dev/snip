@@ -45,6 +45,17 @@ const json = (data: unknown, status = 200) =>
     headers: { "content-type": "application/json" },
   });
 
+async function funnel(env: Env, metric: string) {
+  const day = new Date().toISOString().slice(0, 10);
+  const totalKey = `funnel:${metric}`;
+  const dayKey = `funnel:${metric}:${day}`;
+  const [t, d] = await Promise.all([env.USERS.get(totalKey), env.USERS.get(dayKey)]);
+  await Promise.all([
+    env.USERS.put(totalKey, String(parseInt(t ?? "0", 10) + 1)),
+    env.USERS.put(dayKey, String(parseInt(d ?? "0", 10) + 1), { expirationTtl: 7776000 }),
+  ]);
+}
+
 const rand = (len: number) => {
   const chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
   const bytes = crypto.getRandomValues(new Uint8Array(len));
@@ -168,6 +179,7 @@ async function demoLink(request: Request, env: Env, url: URL) {
 
   const link: LinkData = { url: body.url, owner: "demo", created: new Date().toISOString() };
   await env.LINKS.put(`link:${slug}`, JSON.stringify(link), { expirationTtl: 2592000 });
+  await funnel(env, "demo");
   return json({ slug, short: `${url.origin}/${slug}` }, 201);
 }
 
@@ -196,6 +208,7 @@ async function signup(request: Request, env: Env) {
   const user: UserData = { email: body.email, plan: "free", created: new Date().toISOString() };
   await env.USERS.put(`user:${hashed}`, JSON.stringify(user));
   await env.USERS.put(`email:${body.email}`, hashed);
+  await funnel(env, "signup");
   return json({ api_key: apiKey, plan: "free" }, 201);
 }
 
@@ -224,6 +237,18 @@ async function linkStats(request: Request, env: Env, slug: string) {
     days.unshift({ date: keys[i].slice(-10), clicks: parseInt(v ?? "0", 10) });
   });
   return json({ slug, url: link.url, clicks, daily: days });
+}
+
+async function funnelStats(request: Request, env: Env) {
+  const user = await getUser(request, env);
+  if (!user) return json({ error: "unauthorized" }, 401);
+  const today = new Date().toISOString().slice(0, 10);
+  const out: Record<string, { total: number; today: number }> = {};
+  for (const m of ["visit", "demo", "signup", "checkout"]) {
+    const [t, d] = await Promise.all([env.USERS.get(`funnel:${m}`), env.USERS.get(`funnel:${m}:${today}`)]);
+    out[m] = { total: parseInt(t ?? "0", 10), today: parseInt(d ?? "0", 10) };
+  }
+  return json({ funnel: out });
 }
 
 function redirectToLink(request: Request, env: Env, ctx: ExecutionContext, slug: string, link: LinkData) {
@@ -281,6 +306,7 @@ async function createCheckout(request: Request, env: Env, url: URL) {
   });
   const session = (await res.json()) as { url?: string; error?: { message?: string } };
   if (!res.ok || !session.url) return json({ error: session.error?.message ?? "stripe_error" }, 502);
+  await funnel(env, "checkout");
   return json({ checkout_url: session.url });
 }
 
@@ -365,6 +391,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     if (pathname === "/api/signup" && request.method === "POST") return signup(request, env);
     if (pathname === "/api/demo" && request.method === "POST") return demoLink(request, env, url);
     if (pathname === "/api/me") return me(request, env);
+    if (pathname === "/api/funnel") return funnelStats(request, env);
     if (pathname === "/api/links" && request.method === "POST") return createLink(request, env, url);
     if (pathname === "/api/links" && request.method === "GET") return listLinks(request, env);
     if (pathname === "/api/checkout" && request.method === "POST") return createCheckout(request, env, url);
@@ -388,6 +415,10 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
 
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+    const { pathname } = new URL(request.url);
+    if (request.method === "GET" && (pathname === "/" || pathname === "/fr" || pathname === "/fr/")) {
+      ctx.waitUntil(funnel(env, "visit"));
+    }
     const res = await route(request, env, ctx);
     if (res.status === 404) return withSec(await env.ASSETS.fetch(request));
     return withSec(res);
