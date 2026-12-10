@@ -22,7 +22,7 @@ interface UserData {
   created: string;
 }
 
-const RESERVED = new Set(["api", "dash", "dashboard", "favicon.ico", "robots.txt", "sitemap.xml", "url-shortener-api.html", "vs-bitly.html", "link-tracker.html"]);
+const RESERVED = new Set(["api", "dash", "dashboard", "favicon.ico", "robots.txt", "sitemap.xml", "url-shortener-api.html", "vs-bitly.html", "vs-bitly", "link-tracker.html", "link-tracker"]);
 
 const SEC_HEADERS = {
   "x-content-type-options": "nosniff",

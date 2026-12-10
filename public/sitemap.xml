@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://snip.studioliveagency.workers.dev/</loc></url>
-  <url><loc>https://snip.studioliveagency.workers.dev/url-shortener-api.html</loc></url>
-  <url><loc>https://snip.studioliveagency.workers.dev/vs-bitly.html</loc></url>
-  <url><loc>https://snip.studioliveagency.workers.dev/link-tracker.html</loc></url>
+  <url><loc>https://snip.studioliveagency.workers.dev/url-shortener-api</loc></url>
+  <url><loc>https://snip.studioliveagency.workers.dev/vs-bitly</loc></url>
+  <url><loc>https://snip.studioliveagency.workers.dev/link-tracker</loc></url>
 </urlset>
