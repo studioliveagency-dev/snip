@@ -89,6 +89,20 @@ function loadKey() { KEY = $("existingKey").value.trim(); localStorage.setItem("
 async function showApp() {
   const r = await api("/api/me");
   if (!r.ok) { $("signupErr").textContent = "Invalid key"; return; }
+  if (new URLSearchParams(location.search).get("upgraded") === "1" && r.d.plan !== "pro") {
+    // webhook may still be processing — retry once
+    await new Promise((x) => setTimeout(x, 2500));
+    const r2 = await api("/api/me");
+    if (r2.ok) r.d = r2.d;
+  }
+  if (new URLSearchParams(location.search).get("upgraded") === "1" && r.d.plan === "pro") {
+    const el = document.createElement("div");
+    el.className = "panel";
+    el.style.borderColor = "var(--acc)";
+    el.innerHTML = "<h3>🎉 Welcome to Pro!</h3><p class=\"mut\">Your plan is active — 10,000 links, device routing, 30-day analytics.</p>";
+    $("appPanel").prepend(el);
+    history.replaceState({}, "", "/dash");
+  }
   PLAN = r.d.plan;
   $("signupPanel").classList.add("hidden"); $("appPanel").classList.remove("hidden");
   $("planBadge").textContent = `${r.d.plan.toUpperCase()} — ${r.d.links_used}/${r.d.links_limit} links`;
