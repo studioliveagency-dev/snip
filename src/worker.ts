@@ -276,7 +276,7 @@ async function expandUrl(request: Request, env: Env, url: URL) {
 }
 
 async function publicStats(env: Env) {
-  const keys = ["visit", "demo", "signup", "checkout", "click", "starter_sale"];
+  const keys = ["visit", "demo", "signup", "checkout", "click", "starter_visit", "starter_sale"];
   const values = await Promise.all(keys.map((k) => env.USERS.get(`funnel:${k}`)));
   const out: Record<string, number> = {};
   keys.forEach((k, i) => { out[k] = parseInt(values[i] ?? "0", 10); });
@@ -535,6 +535,8 @@ async function stripeWebhook(request: Request, env: Env) {
   const obj = event.data.object;
   if (event.type === "checkout.session.completed" && !obj.client_reference_id) {
     await funnel(env, "starter_sale");
+    const email = (event.data.object as { customer_details?: { email?: string } }).customer_details?.email;
+    if (email) await env.USERS.put(`starter:buyer:${email}`, new Date().toISOString());
   }
   if (event.type === "checkout.session.completed" && obj.client_reference_id) {
     const key = obj.client_reference_id;
@@ -608,8 +610,15 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const { pathname } = new URL(request.url);
+    if (request.method === "GET" && pathname === "/starter") {
+      ctx.waitUntil(funnel(env, "starter_visit"));
+      const src = url.searchParams.get("utm_source");
+      if (src) ctx.waitUntil(funnel(env, `starter_visit:src:${src.slice(0, 32)}`));
+    }
     if (request.method === "GET" && (pathname === "/" || pathname === "/fr" || pathname === "/fr/")) {
       ctx.waitUntil(funnel(env, "visit"));
+      const src = url.searchParams.get("utm_source");
+      if (src) ctx.waitUntil(funnel(env, `visit:src:${src.slice(0, 32)}`));
     }
     const res = await route(request, env, ctx);
     if (res.status === 404) return withSec(await env.ASSETS.fetch(request));
