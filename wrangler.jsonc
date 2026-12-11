@@ -13,7 +13,7 @@
     { "binding": "LINKS", "id": "857ca6cc080644b1b5b488a7bb68e72c" },
     { "binding": "USERS", "id": "1eb7089ccf07499f9c7dff2b9af3724d" }
   ],
-  // Analytics Engine: re-enable after claiming into a real account
+  // Analytics Engine: enable at https://dash.cloudflare.com/7a4f268f18dc823743a413e5fa839598/workers/analytics-engine then uncomment
   // "analytics_engine_datasets": [
   //   { "binding": "CLICKS", "dataset": "snip_clicks" }
   // ],
