@@ -18,10 +18,16 @@ SaaS de raccourcissement de liens + analytics de clics, sur Cloudflare Workers.
 - `STRIPE_PRICE_ID` (var — 7$/mois)
 
 ## Architecture
-- `src/worker.ts` — tout l'API : signup(email→clé SHA-256), liens CRUD, redirect+clics, Stripe checkout/webhook, rate limit signup
-- `public/` — landing (70/20/10 noir/blanc/vert #22c55e), `/dash` dashboard, pages SEO
-- KV : LINKS (liens+compteurs), USERS (users hachés, emails, quotas, secrets internes)
-- Analytics Engine `CLICKS` désactivé (à réactiver quand compte confirmé)
+- `src/worker.ts` — tout l'API : signup(email→clé SHA-256), liens CRUD, redirect+clics, Stripe checkout/webhook, rate limit signup, `/api/expand` (unshorten), `/api/demo`
+- `public/` — landing (70/20/10 noir/blanc/vert #22c55e), `/dash`, pages SEO, `/starter` (vente boilerplate 49$), `snip-saas-starter.zip` (livraison protégée par session Stripe)
+- KV : LINKS (liens+compteurs), USERS (users hachés, emails, quotas, flags admin one-shot)
+- Analytics Engine `CLICKS` actif (dataset `snip_clicks`)
+- Funnel KV : visit/demo/signup/checkout/starter_sale
+
+## Vente boilerplate
+- Page : /starter → Payment Link buy.stripe.com/9B67sE9SV8F6cFZ3l9gIo01 (49$ CAD)
+- Livraison : redirect Stripe `?session={CHECKOUT_SESSION_ID}` → worker vérifie `payment_status=paid` → sert le zip via ASSETS
+- Listing marketing : `sell/` (local, non destiné à la vente publique)
 
 ## Comptes business
 - Cloudflare : compte studioliveagency, login wrangler OK
