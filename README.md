@@ -4,6 +4,7 @@
 
 🔗 Live: **https://snip.studioliveagency.workers.dev/?utm_source=github**
 💰 Want this as YOUR SaaS? [Get the starter kit — $49](https://snip.studioliveagency.workers.dev/starter?utm_source=github)
+🤖 LLMs/agents: [llms.txt](https://snip.studioliveagency.workers.dev/llms.txt)
 
 - ⚡ Edge redirects from ~300 locations (sub-50ms worldwide)
 - 📊 Click tracking: referrer, user-agent, timestamp — **no cookies, no JS trackers**

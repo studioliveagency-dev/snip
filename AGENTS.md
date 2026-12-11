@@ -10,6 +10,7 @@ SaaS de raccourcissement de liens + analytics de clics, sur Cloudflare Workers.
 - `npm run typecheck` — tsc
 - `npm run deploy` — wrangler deploy (compte studioliveagency, subdomain workers.dev)
 - `npm run watch -- <url>` — surveille commentaires d'un post Reddit
+- `npm run monitor` — check sécurité/santé du site (13 checks) ; boucle auto toutes les 35 min → `monitor.log`
 
 ## Secrets (dans Cloudflare, jamais dans le repo)
 - `STRIPE_SECRET_KEY` (restricted, checkout write)
