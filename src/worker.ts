@@ -424,6 +424,39 @@ async function setupCoupon(env: Env) {
   return json({ coupon_status: coupon.status, promo: p.code ?? p.error?.message });
 }
 
+async function setupStarterLink(env: Env, origin: string) {
+  if (!env.STRIPE_SECRET_KEY) return json({ error: "no_stripe_key" }, 503);
+  const headers = {
+    authorization: `Bearer ${env.STRIPE_SECRET_KEY}`,
+    "content-type": "application/x-www-form-urlencoded",
+  };
+  const post = async (path: string, body: URLSearchParams) => {
+    const res = await fetch(`https://api.stripe.com/v1${path}`, { method: "POST", headers, body });
+    return { status: res.status, data: (await res.json()) as Record<string, unknown> };
+  };
+  const prod = await post("/products", new URLSearchParams({
+    name: "Cloudflare Workers SaaS Starter",
+    tax_code: "txcd_10103000",
+    description: "Single-file SaaS boilerplate: API-key auth, Stripe billing, rate limits, analytics. MIT.",
+  }));
+  if (!prod.data.id) return json({ error: "product_failed", detail: prod.data }, 502);
+  const price = await post("/prices", new URLSearchParams({
+    product: String(prod.data.id),
+    currency: "cad",
+    unit_amount: "4900",
+  }));
+  if (!price.data.id) return json({ error: "price_failed", detail: price.data }, 502);
+  const link = await post("/payment_links", new URLSearchParams({
+    "line_items[0][price]": String(price.data.id),
+    "line_items[0][quantity]": "1",
+    "after_completion[type]": "redirect",
+    "after_completion[redirect][url]": `${origin}/snip-saas-starter.zip`,
+  }));
+  if (!link.data.url) return json({ error: "link_failed", detail: link.data }, 502);
+  await env.USERS.put("stripe:starter_link", String(link.data.url));
+  return json({ payment_link: link.data.url });
+}
+
 async function verifyStripeSignature(payload: string, header: string, secret: string): Promise<boolean> {
   const parts = Object.fromEntries(header.split(",").map((p) => p.split("=", 2) as [string, string]));
   const ts = parts.t;
@@ -495,6 +528,11 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
       if (await env.USERS.get("admin:coupon_done")) return json({ error: "gone" }, 410);
       await env.USERS.put("admin:coupon_done", "1");
       return setupCoupon(env);
+    }
+    if (pathname === "/api/admin/setup-starter-link" && request.method === "POST") {
+      if (await env.USERS.get("admin:starter_done")) return json({ error: "gone" }, 410);
+      await env.USERS.put("admin:starter_done", "1");
+      return setupStarterLink(env, url.origin);
     }
 
     const linkMatch = pathname.match(/^\/api\/links\/([a-zA-Z0-9_-]{3,32})$/);
