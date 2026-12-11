@@ -37,20 +37,36 @@ curl https://snip.studioliveagency.workers.dev/api/links/my-link \
 |---|---|---|---|
 | `/api/signup` | POST | — | Create account, returns API key |
 | `/api/me` | GET | 🔑 | Plan + usage |
-| `/api/links` | POST | 🔑 | Create link (`{url, slug?}`) |
+| `/api/links` | POST | 🔑 | Create link (`{url, slug?, ios_url?, android_url?}`) |
 | `/api/links` | GET | 🔑 | List your links |
-| `/api/links/{slug}` | GET | 🔑 | Click stats |
+| `/api/links/{slug}` | GET | 🔑 | Click stats (+ 30-day series) |
 | `/api/links/{slug}` | DELETE | 🔑 | Delete link |
-| `/api/checkout` | POST | 🔑 | Stripe checkout (pro upgrade) |
+| `/api/checkout` | POST | 🔑 | Stripe checkout (`?plan=monthly\|annual\|lifetime`) |
 | `/api/stripe-webhook` | POST | — | Stripe events → plan upgrade |
-| `/{slug}` | GET | — | 302 redirect + click tracked |
+| `/api/demo` | POST | — | Free demo link (rate-limited, 30d) |
+| `/api/expand?url=` | GET | — | Unshorten any URL — full redirect chain |
+| `/api/funnel` | GET | 🔑 | visit/demo/signup/checkout counters |
+| `/{slug}` | GET | — | 302 redirect + click tracked (UA-aware: iOS/Android) |
+
+## Free tools (no signup)
+
+- `/utm-builder` — tag campaign URLs, then shorten
+- `/unshorten` — reveal where a short link really goes
+- `/dash` — live dashboard demo
 
 ## Stack
 
 - **Runtime**: Cloudflare Workers (TypeScript)
 - **Storage**: Workers KV (links, users, click counts)
-- **Billing**: Stripe Checkout + signed webhooks
+- **Analytics**: Workers Analytics Engine (`snip_clicks` dataset)
+- **Billing**: Stripe Checkout + signed webhooks (monthly, annual, lifetime)
 - **Frontend**: static landing + dashboard (Workers Static Assets)
+
+## Monetization built-in
+
+Free tier 25 links → Pro 10k links ($7/mo, $70/yr) or Lifetime $29 — Stripe
+Managed-Payments ready (tax codes set), upgrade happens via signed webhook,
+no manual provisioning.
 
 ## Self-host
 
