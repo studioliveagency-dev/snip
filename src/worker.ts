@@ -487,6 +487,38 @@ async function setupStarterLink(env: Env, origin: string) {
   return json({ payment_link: link.data.url });
 }
 
+async function setupWhitelabelLink(env: Env, origin: string) {
+  const post = async (path: string, body: URLSearchParams) => {
+    const res = await fetch(`https://api.stripe.com/v1${path}`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${env.STRIPE_SECRET_KEY}`, "content-type": "application/x-www-form-urlencoded" },
+      body,
+    });
+    return { status: res.status, data: (await res.json()) as Record<string, unknown> };
+  };
+  const prod = await post("/products", new URLSearchParams({
+    name: "Snip White-label Setup",
+    tax_code: "txcd_10103000",
+    description: "Branded link shortener + click analytics deployed on your domain. Includes setup and handover.",
+  }));
+  if (!prod.data.id) return json({ error: "product_failed", detail: prod.data }, 502);
+  const price = await post("/prices", new URLSearchParams({
+    product: String(prod.data.id),
+    currency: "cad",
+    unit_amount: "20000",
+  }));
+  if (!price.data.id) return json({ error: "price_failed", detail: price.data }, 502);
+  const link = await post("/payment_links", new URLSearchParams({
+    "line_items[0][price]": String(price.data.id),
+    "line_items[0][quantity]": "1",
+    "after_completion[type]": "redirect",
+    "after_completion[redirect][url]": `${origin}/?whitelabel=ordered`,
+  }));
+  if (!link.data.url) return json({ error: "link_failed", detail: link.data }, 502);
+  await env.USERS.put("stripe:whitelabel_link", String(link.data.url));
+  return json({ payment_link: link.data.url });
+}
+
 async function downloadStarter(request: Request, env: Env, url: URL) {
   const sid = url.searchParams.get("session") ?? "";
   if (!env.STRIPE_SECRET_KEY || !sid.startsWith("cs_")) {
@@ -588,6 +620,11 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
       await env.USERS.put("admin:starter_done2", "1");
       return setupStarterLink(env, url.origin);
     }
+    if (pathname === "/api/admin/setup-whitelabel-link" && request.method === "POST") {
+      if (await env.USERS.get("admin:whitelabel_done")) return json({ error: "gone" }, 410);
+      await env.USERS.put("admin:whitelabel_done", "1");
+      return setupWhitelabelLink(env, url.origin);
+    }
 
     if (pathname === "/snip-saas-starter.zip" && request.method === "GET") return downloadStarter(request, env, url);
 
@@ -609,8 +646,9 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
 
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
-    const { pathname } = new URL(request.url);
-    if (request.method === "GET" && pathname === "/starter") {
+    const url = new URL(request.url);
+    const { pathname } = url;
+    if (request.method === "GET" && (pathname === "/starter" || pathname === "/fr/starter")) {
       ctx.waitUntil(funnel(env, "starter_visit"));
       const src = url.searchParams.get("utm_source");
       if (src) ctx.waitUntil(funnel(env, `starter_visit:src:${src.slice(0, 32)}`));

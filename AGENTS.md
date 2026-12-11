@@ -26,6 +26,7 @@ SaaS de raccourcissement de liens + analytics de clics, sur Cloudflare Workers.
 
 ## Vente boilerplate
 - Page : /starter → Payment Link buy.stripe.com/9B67sE9SV8F6cFZ3l9gIo01 (49$ CAD)
+- White-label : carte prix → buy.stripe.com/fZuaEQ1mp08A6hBaNBgIo02 (200$ CAD, setup sur domaine client)
 - Livraison : redirect Stripe `?session={CHECKOUT_SESSION_ID}` → worker vérifie `payment_status=paid` → sert le zip via ASSETS
 - Listing marketing : `sell/` (local, non destiné à la vente publique)
 
