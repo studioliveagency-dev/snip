@@ -9,6 +9,7 @@ export interface Env {
   STRIPE_WEBHOOK_SECRET?: string;
   STRIPE_PRICE_ID?: string;
   GOOGLE_CLIENT_ID?: string;
+  ADMIN_TOKEN?: string;
 }
 
 interface LinkData {
@@ -810,6 +811,17 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     if (pathname === "/api/checkout" && request.method === "POST") return createCheckout(request, env, url);
     if (pathname === "/api/portal" && request.method === "POST") return billingPortal(request, env, url);
     if (pathname === "/api/stripe-webhook" && request.method === "POST") return stripeWebhook(request, env);
+    if (pathname === "/api/admin/export" && request.method === "GET") {
+      const tok = url.searchParams.get("token") ?? "";
+      if (!env.ADMIN_TOKEN || tok !== env.ADMIN_TOKEN) return json({ error: "unauthorized" }, 401);
+      const out: Record<string, Record<string, unknown>> = {};
+      for (const prefix of ["lead:", "starter:buyer:", "whitelabel:buyer:", "issue:"]) {
+        const list = await env.USERS.list({ prefix });
+        out[prefix] = {};
+        for (const k of list.keys) out[prefix][k.name] = await env.USERS.get(k.name);
+      }
+      return json(out);
+    }
     if (pathname === "/api/admin/setup-coupon" && request.method === "POST") {
       if (await env.USERS.get("admin:coupon_done")) return json({ error: "gone" }, 410);
       await env.USERS.put("admin:coupon_done", "1");
