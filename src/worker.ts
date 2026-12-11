@@ -361,7 +361,7 @@ async function me(request: Request, env: Env) {
   if (!user) return json({ error: "unauthorized" }, 401);
   const count = parseInt((await env.USERS.get(`count:${user.key}`)) ?? "0", 10);
   const limit = parseInt(user.data.plan === "pro" ? env.PRO_LINK_LIMIT : env.FREE_LINK_LIMIT, 10);
-  return json({ email: user.data.email, plan: user.data.plan, links_used: count, links_limit: limit });
+  return json({ email: user.data.email, plan: user.data.plan, links_used: count, links_limit: limit, has_billing: !!user.data.stripeCustomerId });
 }
 
 async function linkStats(request: Request, env: Env, slug: string) {

@@ -110,8 +110,10 @@ async function showApp() {
   if (r.d.plan === "pro") {
     $("billMsg").textContent = "Pro plan — manage your subscription below.";
     $("upBtns").classList.add("hidden");
-    $("portalRow").classList.remove("hidden");
+  } else if (r.d.has_billing) {
+    $("billMsg").textContent = "Free plan — you have a billing history (invoices, re-subscribe).";
   }
+  if (r.d.has_billing) $("portalRow").classList.remove("hidden");
   refresh();
 }
 async function refresh() {
