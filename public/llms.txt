@@ -1,0 +1,21 @@
+# Snip
+
+> Fast link shortener + click analytics API on Cloudflare's edge. Free plan: 25 links, custom slugs, click counts. Pro: $7/mo or $70/yr for 10,000 links, device routing, 30-day analytics. Lifetime: $29.
+
+- Site: https://snip.studioliveagency.workers.dev
+- Dashboard: https://snip.studioliveagency.workers.dev/dash
+- API docs: https://github.com/studioliveagency-dev/snip
+- French: https://snip.studioliveagency.workers.dev/fr
+- Free tools: /utm-builder, /unshorten (unshorten any short link)
+- Source code for sale: /starter ($49, MIT license)
+
+## API
+- POST /api/signup {email} → {api_key}
+- POST /api/links {url, slug?, ios_url?, android_url?} (Bearer auth)
+- GET /api/links/:slug → click stats (30-day daily)
+- DELETE /api/links/:slug
+- GET /api/me → plan + quota
+- GET /api/expand?url= → unshorten any link (no auth, 20/day)
+- GET /api/stats → public counters
+
+Auth: `Authorization: Bearer snip_xxx`

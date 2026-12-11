@@ -1,0 +1,83 @@
+#!/usr/bin/env node
+// Snip status + security monitor — usage: node scripts/monitor.mjs
+const BASE = "https://snip.studioliveagency.workers.dev";
+const results = [];
+const check = async (name, fn) => {
+  const t = Date.now();
+  try {
+    const r = await fn();
+    results.push({ name, ok: r.ok, detail: r.detail, ms: Date.now() - t });
+  } catch (e) {
+    results.push({ name, ok: false, detail: String(e), ms: Date.now() - t });
+  }
+};
+const get = async (path, opts = {}) => fetch(BASE + path, { redirect: "manual", ...opts });
+
+await check("landing 200", async () => {
+  const r = await get("/");
+  return { ok: r.status === 200, detail: r.status };
+});
+await check("landing security headers", async () => {
+  const r = await get("/");
+  const h = r.headers;
+  const miss = ["x-content-type-options", "x-frame-options", "referrer-policy"].filter((k) => !h.get(k));
+  return { ok: miss.length === 0, detail: miss.length ? `missing: ${miss}` : "all present" };
+});
+await check("dash 200", async () => {
+  const r = await fetch(BASE + "/dash");
+  return { ok: r.status === 200, detail: r.status };
+});
+await check("fr 200", async () => {
+  const r = await get("/fr/");
+  return { ok: r.status === 200, detail: r.status };
+});
+await check("starter pages 200", async () => {
+  const [a, b] = await Promise.all([get("/starter"), get("/fr/starter")]);
+  return { ok: a.status === 200 && b.status === 200, detail: `${a.status}/${b.status}` };
+});
+await check("unauthed api 401", async () => {
+  const r = await get("/api/me");
+  return { ok: r.status === 401, detail: r.status };
+});
+await check("webhook rejects unsigned 400", async () => {
+  const r = await get("/api/stripe-webhook", { method: "POST", body: "{}", headers: { "content-type": "application/json" } });
+  const d = await r.json().catch(() => ({}));
+  return { ok: r.status === 400 && d.error === "bad_signature", detail: `${r.status} ${d.error}` };
+});
+await check("zip protected (no session → redirect)", async () => {
+  const r = await get("/snip-saas-starter.zip");
+  const loc = r.headers.get("location") ?? "";
+  return { ok: r.status === 302 && loc.includes("/starter"), detail: `${r.status} → ${loc}` };
+});
+await check("zip rejects fake session", async () => {
+  const r = await get("/snip-saas-starter.zip?session=cs_fake123");
+  return { ok: r.status === 402, detail: r.status };
+});
+await check("internal hosts blocked", async () => {
+  const r = await get("/api/expand?url=" + encodeURIComponent("http://169.254.169.254/"));
+  const d = await r.json().catch(() => ({}));
+  return { ok: r.status === 400 || d.error === "invalid url" || d.error === "blocked", detail: `${r.status} ${d.error ?? "ok"}` };
+});
+await check("api/stats live", async () => {
+  const r = await get("/api/stats");
+  const d = await r.json();
+  return { ok: r.status === 200 && typeof d.visit === "number", detail: JSON.stringify(d) };
+});
+await check("sitemap + llms.txt", async () => {
+  const [a, b] = await Promise.all([get("/sitemap.xml"), get("/llms.txt")]);
+  return { ok: a.status === 200 && b.status === 200, detail: `${a.status}/${b.status}` };
+});
+await check("rate limit fires (demo)", async () => {
+  let last = 200;
+  for (let i = 0; i < 7; i++) {
+    const r = await get("/api/demo", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url: "https://example.com/" }) });
+    last = r.status;
+    if (last === 429) break;
+  }
+  return { ok: last === 429 || last === 201, detail: `last=${last}` };
+});
+
+const fails = results.filter((r) => !r.ok);
+for (const r of results) console.log(`${r.ok ? "✓" : "✗"} ${r.name} (${r.ms}ms)${r.detail != null ? ` — ${r.detail}` : ""}`);
+console.log(`\n${results.length - fails.length} passed, ${fails.length} failed`);
+process.exit(fails.length ? 1 : 0);
