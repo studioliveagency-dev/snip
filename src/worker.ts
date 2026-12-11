@@ -451,11 +451,28 @@ async function setupStarterLink(env: Env, origin: string) {
     "line_items[0][price]": String(price.data.id),
     "line_items[0][quantity]": "1",
     "after_completion[type]": "redirect",
-    "after_completion[redirect][url]": `${origin}/snip-saas-starter.zip`,
+    "after_completion[redirect][url]": `${origin}/snip-saas-starter.zip?session={CHECKOUT_SESSION_ID}`,
   }));
   if (!link.data.url) return json({ error: "link_failed", detail: link.data }, 502);
   await env.USERS.put("stripe:starter_link", String(link.data.url));
   return json({ payment_link: link.data.url });
+}
+
+async function downloadStarter(request: Request, env: Env, url: URL) {
+  const sid = url.searchParams.get("session") ?? "";
+  if (!env.STRIPE_SECRET_KEY || !sid.startsWith("cs_")) {
+    return Response.redirect(`${url.origin}/starter`, 302);
+  }
+  const res = await fetch(`https://api.stripe.com/v1/checkout/sessions/${sid}`, {
+    headers: { authorization: `Bearer ${env.STRIPE_SECRET_KEY}` },
+  });
+  if (!res.ok) return json({ error: "invalid_session", buy: "/starter" }, 402);
+  const s = (await res.json()) as { payment_status?: string; status?: string };
+  if (s.payment_status !== "paid" && s.status !== "complete") {
+    return json({ error: "payment_required", buy: "/starter" }, 402);
+  }
+  const asset = new Request(`${url.origin}/snip-saas-starter.zip`, request);
+  return env.ASSETS.fetch(asset);
 }
 
 async function verifyStripeSignature(payload: string, header: string, secret: string): Promise<boolean> {
@@ -531,10 +548,12 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
       return setupCoupon(env);
     }
     if (pathname === "/api/admin/setup-starter-link" && request.method === "POST") {
-      if (await env.USERS.get("admin:starter_done")) return json({ error: "gone" }, 410);
-      await env.USERS.put("admin:starter_done", "1");
+      if (await env.USERS.get("admin:starter_done2")) return json({ error: "gone" }, 410);
+      await env.USERS.put("admin:starter_done2", "1");
       return setupStarterLink(env, url.origin);
     }
+
+    if (pathname === "/snip-saas-starter.zip" && request.method === "GET") return downloadStarter(request, env, url);
 
     const linkMatch = pathname.match(/^\/api\/links\/([a-zA-Z0-9_-]{3,32})$/);
     if (linkMatch) {
