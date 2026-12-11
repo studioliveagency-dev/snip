@@ -325,7 +325,35 @@ async function createCheckout(request: Request, env: Env, url: URL) {
     await funnel(env, "checkout");
     return json({ checkout_url: session.url });
   }
-  const priceId = plan === "annual" ? await env.USERS.get("stripe:price_annual") : env.STRIPE_PRICE_ID;
+  if (plan === "annual") {
+    body = new URLSearchParams({
+      mode: "subscription",
+      "line_items[0][price_data][currency]": "cad",
+      "line_items[0][price_data][unit_amount]": "7000",
+      "line_items[0][price_data][product_data][name]": "Snip Pro — Annual",
+      "line_items[0][price_data][product_data][tax_code]": "txcd_10103000",
+      "line_items[0][price_data][recurring][interval]": "year",
+      "line_items[0][quantity]": "1",
+      customer_email: user.data.email,
+      client_reference_id: user.key,
+      allow_promotion_codes: "true",
+      success_url: `${url.origin}/dash?upgraded=1`,
+      cancel_url: `${url.origin}/dash`,
+    });
+    const res = await fetch("https://api.stripe.com/v1/checkout/sessions", {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${env.STRIPE_SECRET_KEY}`,
+        "content-type": "application/x-www-form-urlencoded",
+      },
+      body,
+    });
+    const session = (await res.json()) as { url?: string; error?: { message?: string } };
+    if (!res.ok || !session.url) return json({ error: session.error?.message ?? "stripe_error" }, 502);
+    await funnel(env, "checkout");
+    return json({ checkout_url: session.url });
+  }
+  const priceId = env.STRIPE_PRICE_ID;
   if (!priceId) return json({ error: "billing_not_configured" }, 503);
   body = new URLSearchParams({
     mode: "subscription",
