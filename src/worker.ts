@@ -25,7 +25,7 @@ interface UserData {
   created: string;
 }
 
-const RESERVED = new Set(["api", "dash", "dashboard", "favicon.ico", "robots.txt", "sitemap.xml", "url-shortener-api.html", "vs-bitly.html", "vs-bitly", "link-tracker.html", "link-tracker", "unshorten", "unshorten.html", "utm-builder.html", "utm-builder"]);
+const RESERVED = new Set(["api", "dash", "dashboard", "favicon.ico", "robots.txt", "sitemap.xml", "url-shortener-api.html", "vs-bitly.html", "vs-bitly", "link-tracker.html", "link-tracker", "unshorten", "unshorten.html", "utm-builder.html", "utm-builder", "starter", "starter.html", "snip-saas-starter.zip"]);
 
 const SEC_HEADERS = {
   "x-content-type-options": "nosniff",
