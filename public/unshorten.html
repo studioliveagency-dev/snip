@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Unshorten URL — see where a short link really goes | snip.</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Free URL unshortener: paste any short link (bit.ly, t.co, tinyurl…) and see the full redirect chain before you click. No signup, no tracking.">
+<style>
+:root{--bg:#0a0a0c;--card:#111114;--border:#232329;--fg:#f4f4f5;--mut:#8e8e96;--cash:#22c55e;--cash-dark:#14532d}
+*{box-sizing:border-box;margin:0}
+body{font-family:"Inter",-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--fg);line-height:1.6}
+.wrap{max-width:680px;margin:0 auto;padding:60px 24px}
+a{color:var(--cash)}
+h1{font-size:30px;letter-spacing:-1px;margin-bottom:8px}
+.sub{color:var(--mut);margin-bottom:30px}
+input{width:100%;padding:12px 14px;border-radius:8px;border:1px solid var(--border);background:var(--card);color:var(--fg);font-size:14px}
+input:focus{outline:none;border-color:var(--cash)}
+button{margin-top:16px;padding:12px 24px;border:none;border-radius:8px;background:var(--cash);color:var(--cash-dark);font-weight:700;cursor:pointer}
+.out{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px;margin-top:24px;word-break:break-all;font-family:ui-monospace,monospace;font-size:13px;display:none}
+.out .hop{color:var(--mut);padding:3px 0}
+.out .final{color:var(--cash);font-weight:700}
+.note{color:var(--mut);font-size:12px;margin-top:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<p><a href="/">← snip.</a></p>
+<h1>Unshorten a URL</h1>
+<p class="sub">Paste a short link and see exactly where it leads — before you click. Free, no account.</p>
+
+<input id="u" placeholder="https://bit.ly/…">
+<button onclick="expand()">Reveal destination</button>
+
+<div class="out" id="out"></div>
+<p class="note" id="note"></p>
+</div>
+<script>
+async function expand() {
+  const url = document.getElementById("u").value.trim();
+  const out = document.getElementById("out");
+  const note = document.getElementById("note");
+  out.style.display = "block"; out.textContent = "…"; note.textContent = "";
+  const r = await fetch("/api/expand?url=" + encodeURIComponent(url));
+  const d = await r.json();
+  if (!r.ok) { out.textContent = d.error === "rate_limited" ? "Too many lookups — try again later or grab a free API key." : "Invalid URL."; return; }
+  let html = "";
+  (d.chain || []).forEach((hop, i) => { html += `<div class="hop">→ ${i+1}. ${hop}</div>`; });
+  html += `<div class="final">✓ ${d.final}</div>`;
+  out.innerHTML = html;
+  note.innerHTML = "Want short links <em>you</em> control, with click analytics? <a href='/dash'>Create a free Snip account</a> — 25 links free.";
+}
+</script>
+</body>
+</html>

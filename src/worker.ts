@@ -25,7 +25,7 @@ interface UserData {
   created: string;
 }
 
-const RESERVED = new Set(["api", "dash", "dashboard", "favicon.ico", "robots.txt", "sitemap.xml", "url-shortener-api.html", "vs-bitly.html", "vs-bitly", "link-tracker.html", "link-tracker"]);
+const RESERVED = new Set(["api", "dash", "dashboard", "favicon.ico", "robots.txt", "sitemap.xml", "url-shortener-api.html", "vs-bitly.html", "vs-bitly", "link-tracker.html", "link-tracker", "unshorten", "unshorten.html", "utm-builder.html", "utm-builder"]);
 
 const SEC_HEADERS = {
   "x-content-type-options": "nosniff",
@@ -249,6 +249,31 @@ async function linkStats(request: Request, env: Env, slug: string) {
   return json({ slug, url: link.url, clicks, daily: days });
 }
 
+async function expandUrl(request: Request, env: Env, url: URL) {
+  const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
+  const rlKey = `rl:expand:${ip}:${Math.floor(Date.now() / 86400000)}`;
+  const attempts = parseInt((await env.USERS.get(rlKey)) ?? "0", 10);
+  if (attempts >= 20) return json({ error: "rate_limited" }, 429);
+  await env.USERS.put(rlKey, String(attempts + 1), { expirationTtl: 90000 });
+
+  let current = url.searchParams.get("url") ?? "";
+  if (!isValidUrl(current)) return json({ error: "invalid url" }, 400);
+  const chain: string[] = [];
+  for (let i = 0; i < 5; i++) {
+    const res = await fetch(current, { method: "GET", redirect: "manual" });
+    res.body?.cancel();
+    if (res.status >= 300 && res.status < 400) {
+      const loc = res.headers.get("location");
+      if (!loc) break;
+      const next = new URL(loc, current).toString();
+      chain.push(next);
+      if (!isValidUrl(next)) return json({ error: "redirect to invalid host", chain }, 400);
+      current = next;
+    } else break;
+  }
+  return json({ final: current, chain });
+}
+
 async function funnelStats(request: Request, env: Env) {
   const user = await getUser(request, env);
   if (!user) return json({ error: "unauthorized" }, 401);
@@ -459,6 +484,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
 
     if (pathname === "/api/signup" && request.method === "POST") return signup(request, env);
     if (pathname === "/api/demo" && request.method === "POST") return demoLink(request, env, url);
+    if (pathname === "/api/expand" && request.method === "GET") return expandUrl(request, env, url);
     if (pathname === "/api/me") return me(request, env);
     if (pathname === "/api/funnel") return funnelStats(request, env);
     if (pathname === "/api/links" && request.method === "POST") return createLink(request, env, url);
