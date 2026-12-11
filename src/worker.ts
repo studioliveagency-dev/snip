@@ -280,7 +280,7 @@ async function funnelStats(request: Request, env: Env) {
   if (!user) return json({ error: "unauthorized" }, 401);
   const today = new Date().toISOString().slice(0, 10);
   const out: Record<string, { total: number; today: number }> = {};
-  for (const m of ["visit", "demo", "signup", "checkout"]) {
+  for (const m of ["visit", "demo", "signup", "checkout", "starter_sale"]) {
     const [t, d] = await Promise.all([env.USERS.get(`funnel:${m}`), env.USERS.get(`funnel:${m}:${today}`)]);
     out[m] = { total: parseInt(t ?? "0", 10), today: parseInt(d ?? "0", 10) };
   }
@@ -504,6 +504,9 @@ async function stripeWebhook(request: Request, env: Env) {
     data: { object: { client_reference_id?: string; customer?: string; subscription?: string; status?: string } };
   };
   const obj = event.data.object;
+  if (event.type === "checkout.session.completed" && !obj.client_reference_id) {
+    await funnel(env, "starter_sale");
+  }
   if (event.type === "checkout.session.completed" && obj.client_reference_id) {
     const key = obj.client_reference_id;
     const user = await env.USERS.get<UserData>(`user:${key}`, "json");
