@@ -55,7 +55,8 @@
     <div class="panel" id="billing">
       <h3>Billing</h3>
       <p class="mut" id="billMsg">Free plan — 25 links included.</p>
-      <div class="row"><button onclick="upgrade()">Pro — $7/mo</button><button onclick="upgrade('annual')">Pro — $70/yr (2 months free)</button><button onclick="upgrade('lifetime')">Lifetime — $29 once</button></div>
+      <div class="row" id="upBtns"><button onclick="upgrade()">Pro — $7/mo</button><button onclick="upgrade('annual')">Pro — $70/yr (2 months free)</button><button onclick="upgrade('lifetime')">Lifetime — $29 once</button></div>
+      <div class="row hidden" id="portalRow"><button onclick="portal()">Manage billing →</button></div>
       <div class="err" id="billErr"></div>
     </div>
   </div>
@@ -83,7 +84,11 @@ async function showApp() {
   $("signupPanel").classList.add("hidden"); $("appPanel").classList.remove("hidden");
   $("planBadge").textContent = `${r.d.plan.toUpperCase()} — ${r.d.links_used}/${r.d.links_limit} links`;
   $("usage").textContent = `${r.d.links_used} / ${r.d.links_limit} links used`;
-  if (r.d.plan === "pro") $("billing").classList.add("hidden");
+  if (r.d.plan === "pro") {
+    $("billMsg").textContent = "Pro plan — manage your subscription below.";
+    $("upBtns").classList.add("hidden");
+    $("portalRow").classList.remove("hidden");
+  }
   refresh();
 }
 async function refresh() {
@@ -128,6 +133,11 @@ async function stats(slug, btn) {
   tr.className = "statsrow";
   tr.innerHTML = `<td colspan="4"><div style="position:relative"><div style="display:flex;align-items:flex-end;gap:1px;height:50px;padding:6px 0">${bars}</div>${upsell}</div><div class="mut" style="font-size:11px">${PLAN === "pro" ? "last 30 days" : "last 7 days (Pro shows 30)"} — ${r.d.clicks} total clicks</div></td>`;
   btn.closest("tr").after(tr);
+}
+async function portal() {
+  const r = await api("/api/portal", { method: "POST" });
+  if (r.ok && r.d.portal_url) location.href = r.d.portal_url;
+  else $("billErr").textContent = r.d.error || "error";
 }
 async function upgrade(plan) {
   const r = await api(`/api/checkout${plan ? `?plan=${plan}` : ""}`, { method: "POST" });

@@ -25,7 +25,7 @@ interface UserData {
   created: string;
 }
 
-const RESERVED = new Set(["api", "dash", "dashboard", "favicon.ico", "robots.txt", "sitemap.xml", "url-shortener-api.html", "vs-bitly.html", "vs-bitly", "link-tracker.html", "link-tracker", "unshorten", "unshorten.html", "utm-builder.html", "utm-builder", "starter", "starter.html", "snip-saas-starter.zip"]);
+const RESERVED = new Set(["api", "dash", "dashboard", "favicon.ico", "robots.txt", "sitemap.xml", "url-shortener-api.html", "vs-bitly.html", "vs-bitly", "link-tracker.html", "link-tracker", "unshorten", "unshorten.html", "utm-builder.html", "utm-builder", "starter", "starter.html", "snip-saas-starter.zip", "og.png"]);
 
 const SEC_HEADERS = {
   "x-content-type-options": "nosniff",
@@ -414,6 +414,26 @@ async function createCheckout(request: Request, env: Env, url: URL) {
   return json({ checkout_url: session.url });
 }
 
+async function billingPortal(request: Request, env: Env, url: URL) {
+  const user = await getUser(request, env);
+  if (!user) return json({ error: "unauthorized" }, 401);
+  if (!user.data.stripeCustomerId || !env.STRIPE_SECRET_KEY) return json({ error: "no_subscription" }, 404);
+  const res = await fetch("https://api.stripe.com/v1/billing_portal/sessions", {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${env.STRIPE_SECRET_KEY}`,
+      "content-type": "application/x-www-form-urlencoded",
+    },
+    body: new URLSearchParams({
+      customer: user.data.stripeCustomerId,
+      return_url: `${url.origin}/dash`,
+    }),
+  });
+  const s = (await res.json()) as { url?: string; error?: { message?: string } };
+  if (!res.ok || !s.url) return json({ error: s.error?.message ?? "stripe_error" }, 502);
+  return json({ portal_url: s.url });
+}
+
 async function setupCoupon(env: Env) {
   if (!env.STRIPE_SECRET_KEY) return json({ error: "no_stripe_key" }, 503);
   const headers = {
@@ -554,6 +574,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     if (pathname === "/api/links" && request.method === "POST") return createLink(request, env, url);
     if (pathname === "/api/links" && request.method === "GET") return listLinks(request, env);
     if (pathname === "/api/checkout" && request.method === "POST") return createCheckout(request, env, url);
+    if (pathname === "/api/portal" && request.method === "POST") return billingPortal(request, env, url);
     if (pathname === "/api/stripe-webhook" && request.method === "POST") return stripeWebhook(request, env);
     if (pathname === "/api/admin/setup-coupon" && request.method === "POST") {
       if (await env.USERS.get("admin:coupon_done")) return json({ error: "gone" }, 410);
