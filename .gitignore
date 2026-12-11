@@ -6,3 +6,4 @@ COMPTES.md
 .chrome-profile/
 scripts/seen-comments.json
 scripts/*.png
+monitor.log
