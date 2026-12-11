@@ -136,6 +136,7 @@
   </nav>
 
   <section class="hero">
+    <div id="ordered" style="display:none;background:var(--cash);color:var(--cash-dark);padding:14px 20px;border-radius:10px;font-weight:600;margin-bottom:24px">✓ White-label order received — we'll contact you within 24h to set up your domain.</div>
     <span class="badge">Built on Cloudflare's global edge</span>
     <span class="badge" style="border-color:var(--cash);color:var(--cash);margin-left:8px">Launch: -50% with code LAUNCH50</span>
     <h1>Short links.<br />Real analytics.</h1>
@@ -266,6 +267,9 @@ async function subscribe() {
   } catch { out.textContent = "Network error"; }
 }
 document.getElementById("leadEmail").addEventListener("keydown", (e) => { if (e.key === "Enter") subscribe(); });
+if (new URLSearchParams(location.search).get("whitelabel") === "ordered") {
+  document.getElementById("ordered").style.display = "block";
+}
 (async () => {
   try {
     const s = await (await fetch("/api/stats")).json();

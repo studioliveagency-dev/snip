@@ -38,6 +38,8 @@ SaaS de raccourcissement de liens + analytics de clics, sur Cloudflare Workers.
 - Reddit : compte via Google studioliveagency@gmail.com
 
 ## Règles
+- TOUT nouveau forfait/produit/paiement passe par Stripe (Payment Link ou Checkout) — jamais un autre processeur (pas de Gumroad, Fiverr, Polar, etc.)
+- Boucle : monitor sécurité toutes les 35 min (`monitor.log`), améliorations continues entre les checks
 - Jamais de secrets dans le code/chat — wrangler secret put ou KV
 - Design landing : palette 70% noir / 20% neutre / 10% vert cash (CTA seulement)
 - API keys utilisateurs : stockées hashées SHA-256
