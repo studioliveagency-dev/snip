@@ -223,6 +223,27 @@ async function signup(request: Request, env: Env) {
   return json({ api_key: apiKey, plan: "free" }, 201);
 }
 
+async function subscribe(request: Request, env: Env) {
+  const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
+  const rlKey = `rl:sub:${ip}:${Math.floor(Date.now() / 86400000)}`;
+  const attempts = parseInt((await env.USERS.get(rlKey)) ?? "0", 10);
+  if (attempts >= 5) return json({ error: "rate_limited" }, 429);
+  await env.USERS.put(rlKey, String(attempts + 1), { expirationTtl: 90000 });
+
+  let body: { email?: string };
+  try {
+    body = await request.json();
+  } catch {
+    return json({ error: "invalid json" }, 400);
+  }
+  if (!body.email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(body.email)) {
+    return json({ error: "invalid email" }, 400);
+  }
+  await env.USERS.put(`lead:${body.email}`, new Date().toISOString());
+  await funnel(env, "lead");
+  return json({ ok: true });
+}
+
 async function me(request: Request, env: Env) {
   const user = await getUser(request, env);
   if (!user) return json({ error: "unauthorized" }, 401);
@@ -566,9 +587,11 @@ async function stripeWebhook(request: Request, env: Env) {
   };
   const obj = event.data.object;
   if (event.type === "checkout.session.completed" && !obj.client_reference_id) {
-    await funnel(env, "starter_sale");
+    const amount = (event.data.object as { amount_total?: number }).amount_total ?? 0;
+    const kind = amount >= 20000 ? "whitelabel" : "starter";
+    await funnel(env, kind === "whitelabel" ? "whitelabel_sale" : "starter_sale");
     const email = (event.data.object as { customer_details?: { email?: string } }).customer_details?.email;
-    if (email) await env.USERS.put(`starter:buyer:${email}`, new Date().toISOString());
+    if (email) await env.USERS.put(`${kind}:buyer:${email}`, new Date().toISOString());
   }
   if (event.type === "checkout.session.completed" && obj.client_reference_id) {
     const key = obj.client_reference_id;
@@ -603,6 +626,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     if (pathname === "/api/demo" && request.method === "POST") return demoLink(request, env, url);
     if (pathname === "/api/expand" && request.method === "GET") return expandUrl(request, env, url);
     if (pathname === "/api/me") return me(request, env);
+    if (pathname === "/api/subscribe" && request.method === "POST") return subscribe(request, env);
     if (pathname === "/api/funnel") return funnelStats(request, env);
     if (pathname === "/api/stats" && request.method === "GET") return publicStats(env);
     if (pathname === "/api/links" && request.method === "POST") return createLink(request, env, url);

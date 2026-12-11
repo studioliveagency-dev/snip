@@ -30,6 +30,18 @@
   ]
 }
 </script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    { "@type": "Question", "name": "Do my links expire?", "acceptedAnswer": { "@type": "Answer", "text": "No. Links are permanent on every plan, including the free tier." } },
+    { "@type": "Question", "name": "How are clicks tracked?", "acceptedAnswer": { "@type": "Answer", "text": "Server-side at the edge with referrer and user-agent only. No cookies, no fingerprinting." } },
+    { "@type": "Question", "name": "Can I use my own domain?", "acceptedAnswer": { "@type": "Answer", "text": "Yes, via the white-label setup or by self-hosting the MIT-licensed SaaS Starter." } },
+    { "@type": "Question", "name": "Is there really a free plan?", "acceptedAnswer": { "@type": "Answer", "text": "Yes — 25 links, custom slugs, click counts and full API access, forever, no card required." } }
+  ]
+}
+</script>
 <style>
   /* Palette 70/20/10 : noir dominant · neutre secondaire · VERT = argent/CTA uniquement */
   :root {
@@ -202,9 +214,29 @@ curl -X POST <span class="g">https://snip.studioliveagency.workers.dev/api/links
     </div>
   </section>
 
+  <section id="faq">
+    <h2 class="sec">FAQ</h2>
+    <div class="grid">
+      <div class="card"><h3>Do my links expire?</h3><p>No. Links are permanent on every plan — even free. Share them once, they keep working.</p></div>
+      <div class="card"><h3>How are clicks tracked?</h3><p>Server-side at the edge — referrer and user-agent only. No cookies, no fingerprinting, GDPR-friendly.</p></div>
+      <div class="card"><h3>Can I use my own domain?</h3><p>Yes — the <a href="https://buy.stripe.com/fZuaEQ1mp08A6hBaNBgIo02" style="color:var(--cash)">White-label</a> setup deploys Snip on your domain with your branding. Or self-host with the <a href="/starter" style="color:var(--cash)">$49 starter</a> — it's MIT licensed.</p></div>
+      <div class="card"><h3>Is there really a free plan?</h3><p>25 links, custom slugs, click counts, full API — free forever, no card required.</p></div>
+    </div>
+  </section>
+
+  <section style="text-align:center;padding:60px 0 30px">
+    <h2 class="sec">Get launch updates</h2>
+    <p class="sub">New features, promos, and dev articles. No spam.</p>
+    <div class="trybox" style="max-width:440px;margin:0 auto">
+      <input id="leadEmail" type="email" placeholder="you@example.com" />
+      <button onclick="subscribe()">Subscribe →</button>
+    </div>
+    <p id="leadOut" style="color:var(--mut);font-size:13px;margin-top:10px;min-height:1.2em"></p>
+  </section>
+
   <footer>
     <span>snip. — short links, real analytics.</span>
-    <span><a href="/utm-builder" style="color:var(--mut)">UTM Builder</a> · <a href="/unshorten" style="color:var(--mut)">Unshorten</a> · <a href="/starter" style="color:var(--mut)">SaaS Starter</a> · <a href="/privacy" style="color:var(--mut)">Privacy</a> · <a href="/terms" style="color:var(--mut)">Terms</a> · <a href="/abuse" style="color:var(--mut)">Report abuse</a> · <a href="https://github.com/studioliveagency-dev/snip" style="color:var(--mut)">GitHub</a></span>
+    <span><a href="/utm-builder" style="color:var(--mut)">UTM Builder</a> · <a href="/unshorten" style="color:var(--mut)">Unshorten</a> · <a href="/starter" style="color:var(--mut)">SaaS Starter</a> · <a href="https://dev.to/christophe_daf2f32d81937f/i-built-a-paid-saas-on-cloudflare-workers-for-0month-infra-2aol" style="color:var(--mut)">Build story</a> · <a href="/privacy" style="color:var(--mut)">Privacy</a> · <a href="/terms" style="color:var(--mut)">Terms</a> · <a href="/abuse" style="color:var(--mut)">Report abuse</a> · <a href="https://github.com/studioliveagency-dev/snip" style="color:var(--mut)">GitHub</a></span>
     <span>Built on Cloudflare Workers · by <a href="https://github.com/studioliveagency-dev" style="color:var(--mut)">Studio Live Agency</a></span>
   </footer>
 </div>
@@ -223,6 +255,17 @@ async function tryShorten() {
   } catch { out.innerHTML = '<span class="err">Network error</span>'; }
 }
 document.getElementById("tryUrl").addEventListener("keydown", (e) => { if (e.key === "Enter") tryShorten(); });
+async function subscribe() {
+  const out = document.getElementById("leadOut");
+  const email = document.getElementById("leadEmail").value.trim();
+  if (!email) return;
+  try {
+    const r = await fetch("/api/subscribe", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email }) });
+    out.textContent = r.ok ? "You're in — check your inbox soon." : "Invalid email or too many attempts.";
+    if (r.ok) document.getElementById("leadEmail").value = "";
+  } catch { out.textContent = "Network error"; }
+}
+document.getElementById("leadEmail").addEventListener("keydown", (e) => { if (e.key === "Enter") subscribe(); });
 (async () => {
   try {
     const s = await (await fetch("/api/stats")).json();
