@@ -91,6 +91,12 @@ if (currentStats) {
       console.log(`\n💰💰💰 SALE ALERT — ${k} went ${prev[k] ?? 0} → ${currentStats[k]}! Check Stripe dashboard. 💰💰💰\n`);
     }
   }
+  if ((currentStats.issue ?? 0) > (prev.issue ?? 0)) {
+    console.log(`\n🆘 SUPPORT TICKET — issue count ${prev.issue ?? 0} → ${currentStats.issue}. List: npx wrangler kv key list --namespace-id 1eb7089ccf07499f9c7dff2b9af3724d --prefix "issue:"\n`);
+  }
+  if ((currentStats.recover ?? 0) > (prev.recover ?? 0)) {
+    console.log(`\n🔧 RECOVERY USED — a customer self-recovered their plan. Investigate why the webhook missed.\n`);
+  }
   try { writeFileSync(STATE, JSON.stringify(currentStats)); } catch {}
 }
 

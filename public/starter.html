@@ -57,6 +57,8 @@ code{background:var(--card);padding:2px 6px;border-radius:4px;font-size:13px}
 
 <a class="cta" href="https://buy.stripe.com/9B67sE9SV8F6cFZ3l9gIo01">Get it — $49</a>
 <p class="note">Instant download after payment. Requires a free Cloudflare + Stripe account.</p>
+<p class="note" style="margin-top:10px">Already bought it? <a href="#" onclick="redownload();return false" style="color:var(--cash)">Re-download with your purchase email →</a></p>
+<p id="redlOut" style="color:var(--mut);font-size:13px;margin-top:6px;min-height:1.2em"></p>
 <p id="sold" style="color:var(--cash);font-size:13px;margin-top:8px"></p>
 
 <h2 style="margin-top:50px;font-size:22px">FAQ</h2>
@@ -69,6 +71,21 @@ code{background:var(--card);padding:2px 6px;border-radius:4px;font-size:13px}
 </div>
 </div>
 <script>
+async function redownload() {
+  const email = prompt("Email used at checkout:");
+  if (!email) return;
+  const out = document.getElementById("redlOut");
+  out.textContent = "…";
+  try {
+    const r = await fetch("/api/redownload", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email }) });
+    const d = await r.json();
+    if (r.ok && d.download) {
+      out.innerHTML = `✓ Purchase verified — <a href="${d.download}" style="color:var(--cash)">download your starter</a> (link valid 1h)`;
+    } else {
+      out.textContent = d.error === "no_purchase_found" ? "No purchase found for this email." : "Error — try again.";
+    }
+  } catch { out.textContent = "Network error"; }
+}
 (async () => {
   try {
     const s = await (await fetch("/api/stats")).json();

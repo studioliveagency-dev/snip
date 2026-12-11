@@ -8,6 +8,7 @@ export interface Env {
   STRIPE_SECRET_KEY?: string;
   STRIPE_WEBHOOK_SECRET?: string;
   STRIPE_PRICE_ID?: string;
+  GOOGLE_CLIENT_ID?: string;
 }
 
 interface LinkData {
@@ -72,9 +73,48 @@ async function hashKey(key: string): Promise<string> {
 async function getUser(request: Request, env: Env): Promise<{ key: string; data: UserData } | null> {
   const auth = request.headers.get("authorization");
   if (!auth?.startsWith("Bearer ")) return null;
-  const key = await hashKey(auth.slice(7));
+  const token = auth.slice(7);
+  // Session token (Google sign-in) → maps to hashed API key
+  if (token.startsWith("sess_")) {
+    const key = await env.USERS.get(`sess:${token}`);
+    if (!key) return null;
+    const data = await env.USERS.get<UserData>(`user:${key}`, "json");
+    return data ? { key, data } : null;
+  }
+  const key = await hashKey(token);
   const data = await env.USERS.get<UserData>(`user:${key}`, "json");
   return data ? { key, data } : null;
+}
+
+// Verify a Google ID token and issue a 30-day session for the matching account email.
+async function googleLogin(request: Request, env: Env) {
+  if (!env.GOOGLE_CLIENT_ID) return json({ error: "google_login_not_configured" }, 503);
+  const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
+  const rlKey = `rl:glogin:${ip}:${Math.floor(Date.now() / 86400000)}`;
+  const attempts = parseInt((await env.USERS.get(rlKey)) ?? "0", 10);
+  if (attempts >= 20) return json({ error: "rate_limited" }, 429);
+  await env.USERS.put(rlKey, String(attempts + 1), { expirationTtl: 90000 });
+
+  let body: { credential?: string };
+  try {
+    body = await request.json();
+  } catch {
+    return json({ error: "invalid json" }, 400);
+  }
+  if (!body.credential) return json({ error: "credential required" }, 400);
+
+  const res = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(body.credential)}`);
+  if (!res.ok) return json({ error: "invalid_token" }, 401);
+  const claims = (await res.json()) as { aud?: string; email?: string; email_verified?: string | boolean };
+  if (claims.aud !== env.GOOGLE_CLIENT_ID) return json({ error: "wrong_audience" }, 401);
+  if (!claims.email || claims.email_verified === "false") return json({ error: "email_unverified" }, 401);
+
+  const hashed = await env.USERS.get(`email:${claims.email.toLowerCase()}`);
+  if (!hashed) return json({ error: "no_account", hint: "sign up first with this email" }, 404);
+
+  const session = `sess_${rand(48)}`;
+  await env.USERS.put(`sess:${session}`, hashed, { expirationTtl: 2592000 });
+  return json({ session });
 }
 
 const BLOCKED_HOSTS = new Set(["localhost", "127.0.0.1", "0.0.0.0", "::1", "169.254.169.254"]);
@@ -244,6 +284,78 @@ async function subscribe(request: Request, env: Env) {
   return json({ ok: true });
 }
 
+async function reportIssue(request: Request, env: Env) {
+  const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
+  const rlKey = `rl:issue:${ip}:${Math.floor(Date.now() / 86400000)}`;
+  const attempts = parseInt((await env.USERS.get(rlKey)) ?? "0", 10);
+  if (attempts >= 10) return json({ error: "rate_limited" }, 429);
+  await env.USERS.put(rlKey, String(attempts + 1), { expirationTtl: 90000 });
+
+  let body: { email?: string; message?: string };
+  try {
+    body = await request.json();
+  } catch {
+    return json({ error: "invalid json" }, 400);
+  }
+  if (!body.message || body.message.length < 5 || body.message.length > 2000) {
+    return json({ error: "invalid message" }, 400);
+  }
+  const user = await getUser(request, env);
+  const key = `issue:${Date.now()}:${rand(6)}`;
+  await env.USERS.put(key, JSON.stringify({
+    email: body.email?.slice(0, 200) ?? null,
+    user: user?.key ?? null,
+    message: body.message.slice(0, 2000),
+    at: new Date().toISOString(),
+  }));
+  await funnel(env, "issue");
+  return json({ ok: true });
+}
+
+// Self-service recovery: customer paid but webhook didn't upgrade them.
+async function recoverPlan(request: Request, env: Env) {
+  if (!env.STRIPE_SECRET_KEY) return json({ error: "not_configured" }, 503);
+  const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
+  const rlKey = `rl:recover:${ip}:${Math.floor(Date.now() / 86400000)}`;
+  const attempts = parseInt((await env.USERS.get(rlKey)) ?? "0", 10);
+  if (attempts >= 10) return json({ error: "rate_limited" }, 429);
+  await env.USERS.put(rlKey, String(attempts + 1), { expirationTtl: 90000 });
+
+  let body: { email?: string; session_id?: string };
+  try {
+    body = await request.json();
+  } catch {
+    return json({ error: "invalid json" }, 400);
+  }
+  if (!body.email || !body.session_id?.startsWith("cs_")) {
+    return json({ error: "email and session_id required" }, 400);
+  }
+  const res = await fetch(`https://api.stripe.com/v1/checkout/sessions/${body.session_id}`, {
+    headers: { authorization: `Bearer ${env.STRIPE_SECRET_KEY}` },
+  });
+  if (!res.ok) return json({ error: "invalid_session" }, 404);
+  const s = (await res.json()) as {
+    payment_status?: string; status?: string; client_reference_id?: string; customer?: string;
+    customer_details?: { email?: string };
+  };
+  if (s.payment_status !== "paid" && s.status !== "complete") {
+    return json({ error: "not_paid" }, 402);
+  }
+  if (s.customer_details?.email?.toLowerCase() !== body.email.toLowerCase()) {
+    return json({ error: "email_mismatch" }, 403);
+  }
+  const key = s.client_reference_id;
+  if (!key) return json({ error: "not_a_subscription", hint: "starter/whitelabel purchases are delivered by download link" }, 400);
+  const user = await env.USERS.get<UserData>(`user:${key}`, "json");
+  if (!user) return json({ error: "user_not_found" }, 404);
+  user.plan = "pro";
+  user.stripeCustomerId = s.customer;
+  await env.USERS.put(`user:${key}`, JSON.stringify(user));
+  if (s.customer) await env.USERS.put(`customer:${s.customer}`, key);
+  await funnel(env, "recover");
+  return json({ ok: true, plan: "pro" });
+}
+
 async function me(request: Request, env: Env) {
   const user = await getUser(request, env);
   if (!user) return json({ error: "unauthorized" }, 401);
@@ -297,7 +409,7 @@ async function expandUrl(request: Request, env: Env, url: URL) {
 }
 
 async function publicStats(env: Env) {
-  const keys = ["visit", "demo", "signup", "checkout", "click", "lead", "starter_visit", "starter_sale", "whitelabel_sale"];
+  const keys = ["visit", "demo", "signup", "checkout", "click", "lead", "issue", "recover", "starter_visit", "starter_sale", "whitelabel_sale"];
   const values = await Promise.all(keys.map((k) => env.USERS.get(`funnel:${k}`)));
   const out: Record<string, number> = {};
   keys.forEach((k, i) => { out[k] = parseInt(values[i] ?? "0", 10); });
@@ -540,9 +652,69 @@ async function setupWhitelabelLink(env: Env, origin: string) {
   return json({ payment_link: link.data.url });
 }
 
+// Buyer self-service: verify a past purchase by email → return a signed download token (1h).
+async function redownloadStarter(request: Request, env: Env) {
+  if (!env.STRIPE_SECRET_KEY) return json({ error: "not_configured" }, 503);
+  const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
+  const rlKey = `rl:redl:${ip}:${Math.floor(Date.now() / 86400000)}`;
+  const attempts = parseInt((await env.USERS.get(rlKey)) ?? "0", 10);
+  if (attempts >= 10) return json({ error: "rate_limited" }, 429);
+  await env.USERS.put(rlKey, String(attempts + 1), { expirationTtl: 90000 });
+
+  let body: { email?: string };
+  try {
+    body = await request.json();
+  } catch {
+    return json({ error: "invalid json" }, 400);
+  }
+  const email = body.email?.toLowerCase();
+  if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+    return json({ error: "invalid email" }, 400);
+  }
+  const stripe = async (path: string) => {
+    const r = await fetch(`https://api.stripe.com/v1${path}`, {
+      headers: { authorization: `Bearer ${env.STRIPE_SECRET_KEY}` },
+    });
+    return r.json() as Promise<Record<string, unknown>>;
+  };
+  const customers = await stripe(`/customers?email=${encodeURIComponent(email)}&limit=5`);
+  const list = (customers.data as { id: string }[] | undefined) ?? [];
+  let paid = false;
+  for (const c of list) {
+    const sessions = await stripe(`/checkout/sessions?customer=${c.id}&limit=20`);
+    const ss = (sessions.data as { payment_status?: string; status?: string }[] | undefined) ?? [];
+    if (ss.some((s) => s.payment_status === "paid" || s.status === "complete")) { paid = true; break; }
+  }
+  if (!paid) return json({ error: "no_purchase_found" }, 404);
+
+  const exp = Math.floor(Date.now() / 1000) + 3600;
+  const key = await crypto.subtle.importKey(
+    "raw", new TextEncoder().encode(env.STRIPE_SECRET_KEY), { name: "HMAC", hash: "SHA-256" }, false, ["sign"],
+  );
+  const mac = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`redl:${email}:${exp}`));
+  const token = Array.from(new Uint8Array(mac), (b) => b.toString(16).padStart(2, "0")).join("");
+  return json({ download: `${new URL(request.url).origin}/snip-saas-starter.zip?email=${encodeURIComponent(email)}&exp=${exp}&token=${token}` });
+}
+
 async function downloadStarter(request: Request, env: Env, url: URL) {
   const sid = url.searchParams.get("session") ?? "";
-  if (!env.STRIPE_SECRET_KEY || !sid.startsWith("cs_")) {
+  const email = url.searchParams.get("email")?.toLowerCase() ?? "";
+  const exp = parseInt(url.searchParams.get("exp") ?? "0", 10);
+  const token = url.searchParams.get("token") ?? "";
+  if (!env.STRIPE_SECRET_KEY) return Response.redirect(`${url.origin}/starter`, 302);
+
+  // Signed-token path (re-download, valid 1h)
+  if (email && exp > Date.now() / 1000 && token) {
+    const key = await crypto.subtle.importKey(
+      "raw", new TextEncoder().encode(env.STRIPE_SECRET_KEY), { name: "HMAC", hash: "SHA-256" }, false, ["sign"],
+    );
+    const mac = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`redl:${email}:${exp}`));
+    const expected = Array.from(new Uint8Array(mac), (b) => b.toString(16).padStart(2, "0")).join("");
+    if (token === expected) {
+      return env.ASSETS.fetch(new Request(`${url.origin}/snip-saas-starter.zip`, request));
+    }
+  }
+  if (!sid.startsWith("cs_")) {
     return Response.redirect(`${url.origin}/starter`, 302);
   }
   const res = await fetch(`https://api.stripe.com/v1/checkout/sessions/${sid}`, {
@@ -627,6 +799,10 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     if (pathname === "/api/expand" && request.method === "GET") return expandUrl(request, env, url);
     if (pathname === "/api/me") return me(request, env);
     if (pathname === "/api/subscribe" && request.method === "POST") return subscribe(request, env);
+    if (pathname === "/api/issue" && request.method === "POST") return reportIssue(request, env);
+    if (pathname === "/api/recover" && request.method === "POST") return recoverPlan(request, env);
+    if (pathname === "/api/redownload" && request.method === "POST") return redownloadStarter(request, env);
+    if (pathname === "/api/google-login" && request.method === "POST") return googleLogin(request, env);
     if (pathname === "/api/funnel") return funnelStats(request, env);
     if (pathname === "/api/stats" && request.method === "GET") return publicStats(env);
     if (pathname === "/api/links" && request.method === "POST") return createLink(request, env, url);

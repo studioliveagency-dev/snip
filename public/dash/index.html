@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="google-client-id" content="" />
 <title>Snip — Dashboard</title>
 <style>
   :root { --bg: #0b0d10; --fg: #e8eaed; --mut: #9aa0a6; --acc: #6ee7b7; --card: #14171b; --err: #f28b82; }
@@ -38,6 +39,7 @@
     <div class="row"><input id="email" type="email" placeholder="you@example.com" /><button onclick="signup()">Create key</button></div>
     <div id="keyOut"></div><div class="err" id="signupErr"></div>
     <p class="mut" style="margin-top:14px">Already have a key? <input id="existingKey" placeholder="snip_..." /><button class="ghost" onclick="loadKey()">Load dashboard</button></p>
+    <div id="googleBtn" style="margin-top:14px"></div>
   </div>
 
   <div class="hidden" id="appPanel">
@@ -58,6 +60,13 @@
       <div class="row" id="upBtns"><button onclick="upgrade()">Pro — $7/mo</button><button onclick="upgrade('annual')">Pro — $70/yr (2 months free)</button><button onclick="upgrade('lifetime')">Lifetime — $29 once</button></div>
       <div class="row hidden" id="portalRow"><button onclick="portal()">Manage billing →</button></div>
       <div class="err" id="billErr"></div>
+    </div>
+    <div class="panel">
+      <h3>Support</h3>
+      <p class="mut">Paid but still on Free? <a href="#" onclick="recover();return false" style="color:var(--acc)">Recover your plan →</a></p>
+      <input id="issueMsg" type="text" placeholder="Describe your issue…" />
+      <button onclick="reportIssue()">Report a problem</button>
+      <div class="err" id="issueOut"></div>
     </div>
   </div>
 </div>
@@ -143,6 +152,34 @@ async function upgrade(plan) {
   const r = await api(`/api/checkout${plan ? `?plan=${plan}` : ""}`, { method: "POST" });
   if (!r.ok) return $("billErr").textContent = r.d.error === "billing_not_configured" ? "Billing coming soon." : (r.d.error || "error");
   location.href = r.d.checkout_url;
+}
+async function reportIssue() {
+  const r = await api("/api/issue", { method: "POST", body: JSON.stringify({ message: $("issueMsg").value }) });
+  $("issueOut").textContent = r.ok ? "Received — we'll look into it." : (r.d.error || "error");
+  if (r.ok) $("issueMsg").value = "";
+}
+async function recover() {
+  const email = prompt("Email used at checkout:");
+  const session = prompt("Stripe session ID (cs_...) from your receipt/confirmation URL:");
+  if (!email || !session) return;
+  const r = await fetch("/api/recover", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email, session_id: session }) }).then(x => x.json().then(d => ({ ok: x.ok, d })));
+  alert(r.ok ? "✓ Plan recovered — you're Pro now." : `Error: ${r.d.error}`);
+  if (r.ok) showApp();
+}
+// Google sign-in → session token (requires GOOGLE_CLIENT_ID meta + wrangler var)
+const GCLIENT = document.querySelector('meta[name="google-client-id"]')?.content;
+if (GCLIENT) {
+  const s = document.createElement("script");
+  s.src = "https://accounts.google.com/gsi/client";
+  s.onload = () => {
+    google.accounts.id.initialize({ client_id: GCLIENT, callback: async (resp) => {
+      const r = await fetch("/api/google-login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ credential: resp.credential }) }).then(x => x.json().then(d => ({ ok: x.ok, d })));
+      if (r.ok) { KEY = r.d.session; localStorage.setItem("snip_key", KEY); showApp(); }
+      else $("signupErr").textContent = r.d.error === "no_account" ? "No account for this Google email — create a key first." : (r.d.error || "Google sign-in failed");
+    }});
+    google.accounts.id.renderButton($("googleBtn"), { theme: "outline", size: "large", text: "signin_with" });
+  };
+  document.head.appendChild(s);
 }
 if (KEY) showApp();
 </script>
