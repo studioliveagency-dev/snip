@@ -38,6 +38,7 @@ SaaS de raccourcissement de liens + analytics de clics, sur Cloudflare Workers.
 - Reddit : compte via Google studioliveagency@gmail.com
 
 ## Règles
+- PROTECTION DES DONNÉES : aucune donnée privée ne sort de la machine sans accord explicite (secrets, emails, credentials, fichiers gitignored). Le hook `.git/hooks/pre-commit` (`scripts/guard.mjs`) bloque tout commit contenant une clé Stripe, token admin, clé API, mot de passe ou clé privée.
 - TOUT nouveau forfait/produit/paiement passe par Stripe (Payment Link ou Checkout) — jamais un autre processeur (pas de Gumroad, Fiverr, Polar, etc.)
 - Boucle : monitor sécurité toutes les 35 min (`monitor.log`), améliorations continues entre les checks
 - Jamais de secrets dans le code/chat — wrangler secret put ou KV
