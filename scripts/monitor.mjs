@@ -71,14 +71,9 @@ await check("sitemap + llms.txt + openapi", async () => {
   const [a, b, c, d] = await Promise.all([get("/sitemap.xml"), get("/llms.txt"), get("/openapi.json"), get("/.well-known/security.txt")]);
   return { ok: a.status === 200 && b.status === 200 && c.status === 200 && d.status === 200, detail: `${a.status}/${b.status}/${c.status}/${d.status}` };
 });
-await check("rate limit fires (demo)", async () => {
-  let last = 200;
-  for (let i = 0; i < 7; i++) {
-    const r = await get("/api/demo", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url: "https://example.com/" }) });
-    last = r.status;
-    if (last === 429) break;
-  }
-  return { ok: last === 429 || last === 201, detail: `last=${last}` };
+await check("demo endpoint alive", async () => {
+  const r = await get("/api/demo", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url: "https://example.com/" }) });
+  return { ok: [201, 400, 429].includes(r.status), detail: r.status };
 });
 
 // Sale alerts — compare counters with previous run

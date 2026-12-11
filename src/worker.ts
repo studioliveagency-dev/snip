@@ -280,7 +280,7 @@ async function subscribe(request: Request, env: Env) {
   if (!body.email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(body.email)) {
     return json({ error: "invalid email" }, 400);
   }
-  await env.USERS.put(`lead:${body.email}`, new Date().toISOString());
+  await env.USERS.put(`lead:${body.email.toLowerCase()}`, new Date().toISOString());
   await funnel(env, "lead");
   return json({ ok: true });
 }
@@ -355,6 +355,29 @@ async function recoverPlan(request: Request, env: Env) {
   if (s.customer) await env.USERS.put(`customer:${s.customer}`, key);
   await funnel(env, "recover");
   return json({ ok: true, plan: "pro" });
+}
+
+async function unsubscribe(request: Request, env: Env) {
+  const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
+  const rlKey = `rl:unsub:${ip}:${Math.floor(Date.now() / 86400000)}`;
+  const attempts = parseInt((await env.USERS.get(rlKey)) ?? "0", 10);
+  if (attempts >= 10) return json({ error: "rate_limited" }, 429);
+  await env.USERS.put(rlKey, String(attempts + 1), { expirationTtl: 90000 });
+
+  let body: { email?: string };
+  try {
+    body = await request.json();
+  } catch {
+    return json({ error: "invalid json" }, 400);
+  }
+  if (!body.email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(body.email)) {
+    return json({ error: "invalid email" }, 400);
+  }
+  const existing = await env.USERS.get(`lead:${body.email.toLowerCase()}`);
+  if (!existing) return json({ error: "not_found" }, 404);
+  await env.USERS.delete(`lead:${body.email.toLowerCase()}`);
+  await funnel(env, "unsubscribed");
+  return json({ ok: true });
 }
 
 async function me(request: Request, env: Env) {
@@ -800,6 +823,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     if (pathname === "/api/expand" && request.method === "GET") return expandUrl(request, env, url);
     if (pathname === "/api/me") return me(request, env);
     if (pathname === "/api/subscribe" && request.method === "POST") return subscribe(request, env);
+    if (pathname === "/api/unsubscribe" && request.method === "POST") return unsubscribe(request, env);
     if (pathname === "/api/issue" && request.method === "POST") return reportIssue(request, env);
     if (pathname === "/api/recover" && request.method === "POST") return recoverPlan(request, env);
     if (pathname === "/api/redownload" && request.method === "POST") return redownloadStarter(request, env);

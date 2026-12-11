@@ -55,6 +55,25 @@ code{background:var(--card);padding:2px 6px;border-radius:4px;font-size:13px}
 
 <p style="color:var(--mut)">Deploy in ~10 min. Runs on Cloudflare's free tier — <strong>$0/month infra</strong>. MIT license, commercial use included.</p>
 
+<h2 style="margin-top:40px;font-size:22px">What's inside</h2>
+<pre style="background:var(--card);border:1px solid var(--border);border-radius:10px;padding:18px;margin-top:14px;font-size:13px;overflow-x:auto;color:#d4d4d8">snip-saas-starter/
+├── src/worker.ts          ~800 lines — the whole SaaS
+├── wrangler.jsonc.example bindings + vars, annotated
+├── public/                landing + dashboard, styled
+└── README-STARTER.md      deploy guide, step by step
+
+<span style="color:var(--cash)">// real excerpt — verified Stripe webhook:</span>
+if (event.type === "checkout.session.completed") {
+  user.plan = "pro";          // instant upgrade
+  user.stripeCustomerId = c;  // portal-ready
+}</pre>
+
+<table style="width:100%;border-collapse:collapse;margin-top:26px;font-size:14px">
+<tr><td style="padding:10px;color:var(--mut)">Build it yourself</td><td style="padding:10px;text-align:right">2–3 weeks + billing debugging</td></tr>
+<tr><td style="padding:10px;color:var(--mut);border-top:1px solid var(--border)">Buy a template elsewhere</td><td style="padding:10px;text-align:right;border-top:1px solid var(--border)">$100–300, often bloated</td></tr>
+<tr><td style="padding:10px;color:var(--fg);font-weight:700;border-top:1px solid var(--border)">This starter</td><td style="padding:10px;text-align:right;border-top:1px solid var(--border);color:var(--cash);font-weight:700">$49 · live in 10 min</td></tr>
+</table>
+
 <a class="cta" href="https://buy.stripe.com/9B67sE9SV8F6cFZ3l9gIo01">Get it — $49</a>
 <p class="note">Instant download after payment. Requires a free Cloudflare + Stripe account.</p>
 <p class="note" style="margin-top:10px">Already bought it? <a href="#" onclick="redownload();return false" style="color:var(--cash)">Re-download with your purchase email →</a></p>
