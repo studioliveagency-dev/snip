@@ -20,10 +20,8 @@
     "FREE_LINK_LIMIT": "25",
     "PRO_LINK_LIMIT": "10000",
     "STRIPE_PRICE_ID": "price_1UkxPA3lUMuN9eQzWYYvqafN",
-    // Google sign-in: create an OAuth 2.0 "Web" client ID in Google Cloud Console,
-    // authorized JS origin = https://snip.studioliveagency.workers.dev, then paste the
-    // client ID here AND in public/dash/index.html <meta name="google-client-id">.
-    "GOOGLE_CLIENT_ID": ""
+    // Google sign-in OAuth client (project clipper-pro-508503, Google Auth Platform)
+    "GOOGLE_CLIENT_ID": "427448954751-gd52qsemn2firf0fc5ar4qauuj993l9f.apps.googleusercontent.com"
   },
   "observability": {
     "enabled": true
