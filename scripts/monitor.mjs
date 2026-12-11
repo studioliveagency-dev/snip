@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 // Snip status + security monitor — usage: node scripts/monitor.mjs
+import { readFileSync, writeFileSync } from "node:fs";
 const BASE = "https://snip.studioliveagency.workers.dev";
+const STATE = ".monitor-state.json";
 const results = [];
 const check = async (name, fn) => {
   const t = Date.now();
@@ -58,9 +60,11 @@ await check("internal hosts blocked", async () => {
   const d = await r.json().catch(() => ({}));
   return { ok: r.status === 400 || d.error === "invalid url" || d.error === "blocked", detail: `${r.status} ${d.error ?? "ok"}` };
 });
+let currentStats = null;
 await check("api/stats live", async () => {
   const r = await get("/api/stats");
   const d = await r.json();
+  currentStats = d;
   return { ok: r.status === 200 && typeof d.visit === "number", detail: JSON.stringify(d) };
 });
 await check("sitemap + llms.txt + openapi", async () => {
@@ -76,6 +80,19 @@ await check("rate limit fires (demo)", async () => {
   }
   return { ok: last === 429 || last === 201, detail: `last=${last}` };
 });
+
+// Sale alerts — compare counters with previous run
+if (currentStats) {
+  let prev = {};
+  try { prev = JSON.parse(readFileSync(STATE, "utf8")); } catch {}
+  const SALES = ["starter_sale", "whitelabel_sale"];
+  for (const k of SALES) {
+    if ((currentStats[k] ?? 0) > (prev[k] ?? 0)) {
+      console.log(`\n💰💰💰 SALE ALERT — ${k} went ${prev[k] ?? 0} → ${currentStats[k]}! Check Stripe dashboard. 💰💰💰\n`);
+    }
+  }
+  try { writeFileSync(STATE, JSON.stringify(currentStats)); } catch {}
+}
 
 const fails = results.filter((r) => !r.ok);
 for (const r of results) console.log(`${r.ok ? "✓" : "✗"} ${r.name} (${r.ms}ms)${r.detail != null ? ` — ${r.detail}` : ""}`);

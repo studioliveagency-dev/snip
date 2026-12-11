@@ -7,3 +7,4 @@ COMPTES.md
 scripts/seen-comments.json
 scripts/*.png
 monitor.log
+.monitor-state.json
