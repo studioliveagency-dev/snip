@@ -839,7 +839,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
       const tok = url.searchParams.get("token") ?? "";
       if (!env.ADMIN_TOKEN || tok !== env.ADMIN_TOKEN) return json({ error: "unauthorized" }, 401);
       const out: Record<string, Record<string, unknown>> = {};
-      for (const prefix of ["lead:", "starter:buyer:", "whitelabel:buyer:", "issue:"]) {
+      for (const prefix of ["lead:", "email:", "starter:buyer:", "whitelabel:buyer:", "issue:"]) {
         const list = await env.USERS.list({ prefix });
         out[prefix] = {};
         for (const k of list.keys) out[prefix][k.name] = await env.USERS.get(k.name);
@@ -884,12 +884,15 @@ export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
     const { pathname } = url;
-    if (request.method === "GET" && (pathname === "/starter" || pathname === "/fr/starter")) {
+    // count only real browser traffic — skip curl/monitors/bots
+    const ua = request.headers.get("user-agent") ?? "";
+    const isHuman = /mozilla/i.test(ua);
+    if (isHuman && request.method === "GET" && (pathname === "/starter" || pathname === "/fr/starter")) {
       ctx.waitUntil(funnel(env, "starter_visit"));
       const src = url.searchParams.get("utm_source");
       if (src) ctx.waitUntil(funnel(env, `starter_visit:src:${src.slice(0, 32)}`));
     }
-    if (request.method === "GET" && (pathname === "/" || pathname === "/fr" || pathname === "/fr/")) {
+    if (isHuman && request.method === "GET" && (pathname === "/" || pathname === "/fr" || pathname === "/fr/")) {
       ctx.waitUntil(funnel(env, "visit"));
       const src = url.searchParams.get("utm_source");
       if (src) ctx.waitUntil(funnel(env, `visit:src:${src.slice(0, 32)}`));
