@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cloudflare Workers SaaS Boilerplate — auth, Stripe billing, $0/mo infra | snip.</title>
+<meta name="description" content="A production-proven SaaS boilerplate for Cloudflare Workers: API-key auth, Stripe subscriptions + one-time sales, rate limits, analytics. One TypeScript file, MIT license, deploys in 10 minutes.">
+<link rel="canonical" href="https://snip.studioliveagency.workers.dev/saas-boilerplate">
+<meta property="og:title" content="Cloudflare Workers SaaS Boilerplate — $49">
+<meta property="og:description" content="Auth + Stripe + analytics in one TypeScript file. Deploy in 10 min, run at $0/month.">
+<meta property="og:image" content="https://snip.studioliveagency.workers.dev/og.png">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"TechArticle","headline":"Cloudflare Workers SaaS Boilerplate","about":{"@type":"SoftwareApplication","name":"Snip SaaS Starter","applicationCategory":"DeveloperApplication","offers":{"@type":"Offer","price":"49","priceCurrency":"CAD"}}}
+</script>
+<style>
+:root{--bg:#0a0a0c;--card:#111114;--border:#232329;--fg:#f4f4f5;--mut:#8e8e96;--cash:#22c55e;--cash-dark:#14532d}
+*{box-sizing:border-box;margin:0}
+body{font-family:"Inter",-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--fg);line-height:1.7}
+.wrap{max-width:680px;margin:0 auto;padding:60px 24px}
+a{color:var(--cash)}
+h1{font-size:30px;letter-spacing:-1px;margin-bottom:12px}
+h2{font-size:20px;margin:36px 0 10px}
+p,li{color:var(--mut);margin-bottom:10px}
+li{margin-bottom:6px}
+.cta{display:inline-block;margin-top:20px;padding:14px 34px;border-radius:10px;background:var(--cash);color:var(--cash-dark);font-weight:700;text-decoration:none}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-top:14px}
+td,th{padding:10px;border-bottom:1px solid var(--border);text-align:left}
+th{color:var(--fg)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<p><a href="/">← snip.</a></p>
+<h1>Cloudflare Workers SaaS Boilerplate</h1>
+<p>Looking for a SaaS boilerplate that runs on Cloudflare Workers? Most starter kits are built for Node servers — they don't fit the Workers runtime (no Express, no SQLite, no process.env). The Snip Starter is different: it's the exact single-file TypeScript Worker running a real paid SaaS in production.</p>
+
+<h2>What's included</h2>
+<ul>
+<li>✓ Email → API-key signup, keys stored SHA-256 hashed</li>
+<li>✓ Stripe Checkout: monthly/annual subscriptions + one-time lifetime + digital product sales</li>
+<li>✓ Verified webhooks (HMAC signature + timestamp tolerance) — instant plan upgrades</li>
+<li>✓ Customer billing portal endpoint</li>
+<li>✓ Per-IP rate limiting, per-plan quotas (KV)</li>
+<li>✓ Analytics Engine events + public/private funnel metrics</li>
+<li>✓ SSRF-safe outbound fetching, strict security headers</li>
+<li>✓ Google sign-in (ID token verification + KV sessions)</li>
+<li>✓ wrangler config + deploy guide — live in ~10 minutes</li>
+</ul>
+
+<h2>Why Cloudflare Workers for a SaaS?</h2>
+<table>
+<tr><th></th><th>VPS / Node</th><th>Cloudflare Workers</th></tr>
+<tr><td>Infra cost</td><td>$5–20/mo minimum</td><td style="color:var(--cash)">$0/mo (free tier)</td></tr>
+<tr><td>Cold start</td><td>seconds</td><td>~0 ms</td></tr>
+<tr><td>Global latency</td><td>one region</td><td>~300 edge locations</td></tr>
+<tr><td>Maintenance</td><td>OS, patches, uptime</td><td>none — serverless</td></tr>
+</table>
+
+<h2>vs other boilerplates</h2>
+<ul>
+<li><strong>ShipFast / SaaSframe ($100–300)</strong> — Next.js-based, needs a server, heavy deps. Ours: one file, edge-native, a third of the price.</li>
+<li><strong>Building yourself</strong> — 2–3 weeks including webhook edge cases (Managed Payments tax codes, signature verify, session recovery). Already solved here.</li>
+<li><strong>Free templates</strong> — usually missing billing, webhooks, or rate limits. This one runs a live business.</li>
+</ul>
+
+<h2>Proven in production</h2>
+<p>This codebase powers Snip — a live link shortener with real Stripe revenue flows: subscriptions, one-time sales, whitelabel orders, refund-safe recovery endpoints. You're not buying a toy demo.</p>
+
+<a class="cta" href="/starter">Get the starter — $49 →</a>
+<p style="font-size:13px;margin-top:14px">MIT license · instant download · $0/month infrastructure</p>
+</div>
+</body>
+</html>
