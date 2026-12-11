@@ -2,5 +2,6 @@ User-agent: *
 Allow: /
 Disallow: /dash
 Disallow: /api
+Disallow: /snip-saas-starter.zip
 
 Sitemap: https://snip.studioliveagency.workers.dev/sitemap.xml
