@@ -491,6 +491,11 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     if (pathname === "/api/links" && request.method === "GET") return listLinks(request, env);
     if (pathname === "/api/checkout" && request.method === "POST") return createCheckout(request, env, url);
     if (pathname === "/api/stripe-webhook" && request.method === "POST") return stripeWebhook(request, env);
+    if (pathname === "/api/admin/setup-coupon" && request.method === "POST") {
+      if (await env.USERS.get("admin:coupon_done")) return json({ error: "gone" }, 410);
+      await env.USERS.put("admin:coupon_done", "1");
+      return setupCoupon(env);
+    }
 
     const linkMatch = pathname.match(/^\/api\/links\/([a-zA-Z0-9_-]{3,32})$/);
     if (linkMatch) {
