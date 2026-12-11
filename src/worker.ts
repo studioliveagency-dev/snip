@@ -275,12 +275,20 @@ async function expandUrl(request: Request, env: Env, url: URL) {
   return json({ final: current, chain });
 }
 
+async function publicStats(env: Env) {
+  const keys = ["visit", "demo", "signup", "checkout", "click", "starter_sale"];
+  const values = await Promise.all(keys.map((k) => env.USERS.get(`funnel:${k}`)));
+  const out: Record<string, number> = {};
+  keys.forEach((k, i) => { out[k] = parseInt(values[i] ?? "0", 10); });
+  return json(out);
+}
+
 async function funnelStats(request: Request, env: Env) {
   const user = await getUser(request, env);
   if (!user) return json({ error: "unauthorized" }, 401);
   const today = new Date().toISOString().slice(0, 10);
   const out: Record<string, { total: number; today: number }> = {};
-  for (const m of ["visit", "demo", "signup", "checkout", "starter_sale"]) {
+  for (const m of ["visit", "demo", "signup", "checkout", "click", "starter_sale"]) {
     const [t, d] = await Promise.all([env.USERS.get(`funnel:${m}`), env.USERS.get(`funnel:${m}:${today}`)]);
     out[m] = { total: parseInt(t ?? "0", 10), today: parseInt(d ?? "0", 10) };
   }
@@ -297,6 +305,7 @@ function redirectToLink(request: Request, env: Env, ctx: ExecutionContext, slug:
       await Promise.all([
         env.LINKS.put(`count:${slug}`, String(count)),
         env.LINKS.put(dayKey, String(dayCount), { expirationTtl: 7776000 }),
+        funnel(env, "click"),
       ]);
     })()
   );
@@ -541,6 +550,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     if (pathname === "/api/expand" && request.method === "GET") return expandUrl(request, env, url);
     if (pathname === "/api/me") return me(request, env);
     if (pathname === "/api/funnel") return funnelStats(request, env);
+    if (pathname === "/api/stats" && request.method === "GET") return publicStats(env);
     if (pathname === "/api/links" && request.method === "POST") return createLink(request, env, url);
     if (pathname === "/api/links" && request.method === "GET") return listLinks(request, env);
     if (pathname === "/api/checkout" && request.method === "POST") return createCheckout(request, env, url);

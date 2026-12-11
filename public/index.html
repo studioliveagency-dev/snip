@@ -129,6 +129,7 @@
     <p>One API call to shorten any URL. Track every click. Fast everywhere, always up — no infrastructure to manage.</p>
     <a class="cta" href="/dash">Get your API key — free</a>
     <a class="cta ghost" href="#pricing">See pricing</a>
+    <p id="livestats" style="color:var(--mut);font-size:13px;margin-top:14px;min-height:1.2em"></p>
 
     <div class="trywrap">
       <div class="trybox">
@@ -215,6 +216,13 @@ async function tryShorten() {
   } catch { out.innerHTML = '<span class="err">Network error</span>'; }
 }
 document.getElementById("tryUrl").addEventListener("keydown", (e) => { if (e.key === "Enter") tryShorten(); });
+(async () => {
+  try {
+    const s = await (await fetch("/api/stats")).json();
+    if (s.click > 0) document.getElementById("livestats").textContent =
+      `${s.click} clicks tracked · ${s.demo + s.signup} links created · ${s.visit} visitors`;
+  } catch {}
+})();
 </script>
 </body>
 </html>
