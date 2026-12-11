@@ -297,7 +297,7 @@ async function expandUrl(request: Request, env: Env, url: URL) {
 }
 
 async function publicStats(env: Env) {
-  const keys = ["visit", "demo", "signup", "checkout", "click", "starter_visit", "starter_sale"];
+  const keys = ["visit", "demo", "signup", "checkout", "click", "lead", "starter_visit", "starter_sale", "whitelabel_sale"];
   const values = await Promise.all(keys.map((k) => env.USERS.get(`funnel:${k}`)));
   const out: Record<string, number> = {};
   keys.forEach((k, i) => { out[k] = parseInt(values[i] ?? "0", 10); });
