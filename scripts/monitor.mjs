@@ -63,9 +63,9 @@ await check("api/stats live", async () => {
   const d = await r.json();
   return { ok: r.status === 200 && typeof d.visit === "number", detail: JSON.stringify(d) };
 });
-await check("sitemap + llms.txt", async () => {
-  const [a, b] = await Promise.all([get("/sitemap.xml"), get("/llms.txt")]);
-  return { ok: a.status === 200 && b.status === 200, detail: `${a.status}/${b.status}` };
+await check("sitemap + llms.txt + openapi", async () => {
+  const [a, b, c, d] = await Promise.all([get("/sitemap.xml"), get("/llms.txt"), get("/openapi.json"), get("/.well-known/security.txt")]);
+  return { ok: a.status === 200 && b.status === 200 && c.status === 200 && d.status === 200, detail: `${a.status}/${b.status}/${c.status}/${d.status}` };
 });
 await check("rate limit fires (demo)", async () => {
   let last = 200;

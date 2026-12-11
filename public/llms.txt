@@ -5,6 +5,7 @@
 - Site: https://snip.studioliveagency.workers.dev
 - Dashboard: https://snip.studioliveagency.workers.dev/dash
 - API docs: https://github.com/studioliveagency-dev/snip
+- OpenAPI: https://snip.studioliveagency.workers.dev/openapi.json
 - French: https://snip.studioliveagency.workers.dev/fr
 - Free tools: /utm-builder, /unshorten (unshorten any short link)
 - Source code for sale: /starter ($49, MIT license)

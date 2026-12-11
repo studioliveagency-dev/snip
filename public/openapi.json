@@ -1,0 +1,97 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Snip API",
+    "version": "1.0.0",
+    "description": "Link shortener + click analytics on Cloudflare's edge. Free plan: 25 links."
+  },
+  "servers": [{ "url": "https://snip.studioliveagency.workers.dev" }],
+  "paths": {
+    "/api/signup": {
+      "post": {
+        "summary": "Create an account, returns an API key (shown once)",
+        "requestBody": { "content": { "application/json": { "schema": { "type": "object", "properties": { "email": { "type": "string" } }, "required": ["email"] } } } },
+        "responses": { "201": { "description": "{api_key, plan}" } }
+      }
+    },
+    "/api/links": {
+      "post": {
+        "summary": "Create a short link",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": { "content": { "application/json": { "schema": { "type": "object", "properties": { "url": { "type": "string" }, "slug": { "type": "string" }, "ios_url": { "type": "string" }, "android_url": { "type": "string" } }, "required": ["url"] } } } },
+        "responses": { "201": { "description": "{slug, short}" } }
+      },
+      "get": {
+        "summary": "List your links",
+        "security": [{ "bearerAuth": [] }],
+        "responses": { "200": { "description": "array of {slug, url, clicks}" } }
+      }
+    },
+    "/api/links/{slug}": {
+      "get": {
+        "summary": "Link stats (30-day daily clicks)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "slug", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "{slug, url, clicks, daily[]}" } }
+      },
+      "delete": {
+        "summary": "Delete a link",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "slug", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "{ok}" } }
+      }
+    },
+    "/api/me": {
+      "get": {
+        "summary": "Account info + quota",
+        "security": [{ "bearerAuth": [] }],
+        "responses": { "200": { "description": "{email, plan, links_used, links_limit}" } }
+      }
+    },
+    "/api/checkout": {
+      "post": {
+        "summary": "Create a Stripe Checkout session",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": { "content": { "application/json": { "schema": { "type": "object", "properties": { "plan": { "type": "string", "enum": ["monthly", "annual", "lifetime"] }, "promo": { "type": "string" } } } } } },
+        "responses": { "200": { "description": "{url}" } }
+      }
+    },
+    "/api/portal": {
+      "post": {
+        "summary": "Stripe billing portal (Pro only)",
+        "security": [{ "bearerAuth": [] }],
+        "responses": { "200": { "description": "{url}" } }
+      }
+    },
+    "/api/demo": {
+      "post": {
+        "summary": "Anonymous demo link (5/day, expires 30 days)",
+        "requestBody": { "content": { "application/json": { "schema": { "type": "object", "properties": { "url": { "type": "string" } }, "required": ["url"] } } } },
+        "responses": { "201": { "description": "{slug, short}" } }
+      }
+    },
+    "/api/expand": {
+      "get": {
+        "summary": "Unshorten any short URL (20/day)",
+        "parameters": [{ "name": "url", "in": "query", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "{final, chain[]}" } }
+      }
+    },
+    "/api/stats": {
+      "get": {
+        "summary": "Public platform counters",
+        "responses": { "200": { "description": "{visit, demo, signup, checkout, click, starter_visit, starter_sale}" } }
+      }
+    },
+    "/api/subscribe": {
+      "post": {
+        "summary": "Join the launch updates list",
+        "requestBody": { "content": { "application/json": { "schema": { "type": "object", "properties": { "email": { "type": "string" } }, "required": ["email"] } } } },
+        "responses": { "200": { "description": "{ok}" } }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": { "bearerAuth": { "type": "http", "scheme": "bearer" } }
+  }
+}
