@@ -78,13 +78,14 @@ async function getUser(request: Request, env: Env): Promise<{ key: string; data:
 }
 
 const BLOCKED_HOSTS = new Set(["localhost", "127.0.0.1", "0.0.0.0", "::1", "169.254.169.254"]);
+const PRIVATE_HOST_RE = /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|127\.|0\.|169\.254\.|::1|fe80:|fc|fd)/;
 
 function isValidUrl(raw: string): boolean {
   try {
     const u = new URL(raw);
     if (u.protocol !== "http:" && u.protocol !== "https:") return false;
     const host = u.hostname.toLowerCase();
-    if (BLOCKED_HOSTS.has(host) || host.endsWith(".internal") || host.endsWith(".local")) return false;
+    if (BLOCKED_HOSTS.has(host) || PRIVATE_HOST_RE.test(host) || host.endsWith(".internal") || host.endsWith(".local")) return false;
     if (host.endsWith("workers.dev")) return false; // avoid self/other-worker redirect loops
     return true;
   } catch {
