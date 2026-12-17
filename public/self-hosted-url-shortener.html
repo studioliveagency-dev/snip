@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Self-Hosted URL Shortener on Cloudflare Workers — Deploy in 10 Minutes | Snip</title>
+<meta name="description" content="Run your own URL shortener with click analytics — free, open source (MIT), zero server maintenance. Snip deploys to Cloudflare Workers in minutes at $0/month." />
+<link rel="canonical" href="https://snip.studioliveagency.workers.dev/self-hosted-url-shortener" />
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Snip","applicationCategory":"DeveloperApplication","operatingSystem":"Cloudflare Workers","license":"https://opensource.org/licenses/MIT","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"url":"https://snip.studioliveagency.workers.dev/"}
+</script>
+<style>
+  :root { --bg:#0a0a0c; --card:#111114; --border:#232329; --fg:#f4f4f5; --mut:#8e8e96; --cash:#22c55e; --cash-dark:#14532d; }
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: "Inter",-apple-system,"Segoe UI",Roboto,sans-serif; background: var(--bg); color: var(--fg); line-height: 1.7; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 24px; }
+  a { color: var(--cash); }
+  h1 { font-size: 34px; letter-spacing: -1px; line-height: 1.15; margin: 40px 0 16px; }
+  h2 { font-size: 20px; margin: 36px 0 10px; letter-spacing: -0.5px; }
+  p, li { color: var(--mut); font-size: 15px; }
+  ul { padding-left: 20px; }
+  code { background: var(--card); border: 1px solid var(--border); padding: 2px 6px; border-radius: 5px; font-size: 13px; }
+  pre { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; overflow-x: auto; font-size: 13px; margin: 14px 0; }
+  .cta { display: inline-block; background: var(--cash); color: var(--cash-dark); font-weight: 700; padding: 13px 26px; border-radius: 10px; text-decoration: none; margin-top: 24px; }
+  .cta2 { display: inline-block; border: 1px solid var(--cash); color: var(--cash); font-weight: 700; padding: 13px 26px; border-radius: 10px; text-decoration: none; margin-top: 24px; margin-left: 10px; }
+  .logo { font-weight: 800; font-size: 20px; color: var(--fg); text-decoration: none; }
+  .mut { color: var(--mut); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="logo" href="/">snip.</a>
+  <h1>Self-hosted URL shortener, minus the server</h1>
+  <p>Most self-hosted shorteners mean a VPS, a database, Docker, updates, backups. Snip gives you the same ownership — MIT-licensed source you control — running on Cloudflare Workers instead. No server, no maintenance, $0/month at small scale.</p>
+
+  <h2>Why Workers beats a VPS for this</h2>
+  <ul>
+    <li><strong>Zero ops</strong> — no OS to patch, no container to babysit. Cloudflare runs it.</li>
+    <li><strong>Global by default</strong> — your links redirect from ~300 edge locations, sub-50ms worldwide.</li>
+    <li><strong>Free tier is real</strong> — Workers + KV free tiers handle thousands of daily clicks.</li>
+    <li><strong>It's still yours</strong> — full source, MIT license, deploy under your own account and domain.</li>
+  </ul>
+
+  <h2>What you get out of the box</h2>
+  <ul>
+    <li>Short links with custom slugs, permanent redirects</li>
+    <li>Click analytics — referrer, user-agent, timestamp. No cookies, no fingerprinting</li>
+    <li>API-first: create/list/delete links and read stats with a Bearer key (SHA-256 hashed)</li>
+    <li>SSRF guards, rate limits, security headers — the boring stuff already done right</li>
+    <li>Stripe billing pre-wired if you want to turn it into a paid SaaS</li>
+  </ul>
+
+  <h2>Deploy your own</h2>
+  <pre>git clone https://github.com/studioliveagency-dev/snip
+cd snip && npm install
+wrangler kv namespace create LINKS
+wrangler kv namespace create USERS
+# paste the IDs into wrangler.toml, then:
+npx wrangler deploy</pre>
+  <p>Ten minutes later your shortener is live on <code>yourname.workers.dev</code> — or attach your own domain in one command.</p>
+
+  <h2>Don't want to deploy? Use ours.</h2>
+  <p>The hosted version is free forever for 25 links — no credit card, API key in seconds. Upgrade to Pro ($7/mo) when you outgrow it.</p>
+
+  <a class="cta" href="/dash">Try hosted free →</a>
+  <a class="cta2" href="https://github.com/studioliveagency-dev/snip">Fork on GitHub</a>
+  <p class="mut" style="margin-top:18px">Want the whole thing as a sellable product? <a href="/starter">Get the SaaS Starter — $49</a>, deploy-ready with Stripe billing wired in.</p>
+</div>
+<p class="mut" style="font-size:12px;margin-top:24px"><a href="/vs-bitly" style="color:#8e8e96">vs Bitly</a> · <a href="/link-tracker" style="color:#8e8e96">Link tracker</a> · <a href="/unshorten" style="color:#8e8e96">Unshorten any link</a></p>
+</body>
+</html>
