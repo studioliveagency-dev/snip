@@ -10,3 +10,9 @@ monitor.log
 .monitor-state.json
 sell/.sale-state.json
 sell/.delivered.json
+
+# Données personnelles / pipeline de vente — jamais dans le repo public
+sell/prospects.csv
+sell/sent.log
+sell/dashboard.html
+sell/.reply-state.json

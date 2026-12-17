@@ -5,6 +5,9 @@ import { execSync } from "node:child_process";
 const PATTERNS = [
   { name: "Stripe live key", re: /sk_live_[A-Za-z0-9]{16,}/ },
   { name: "Stripe restricted key", re: /rk_live_[A-Za-z0-9]{16,}/ },
+  { name: "Private key block", re: /-----BEGIN [A-Z ]*PRIVATE KEY-----/ },
+  { name: "Gmail app password", re: /GMAIL_APP_PASSWORD\s*[:=]\s*["']?[a-z ]{16,}/i },
+  { name: "Stripe restricted key", re: /rk_live_[A-Za-z0-9]{16,}/ },
   { name: "Stripe webhook secret", re: /whsec_[A-Za-z0-9]{16,}/ },
   { name: "Stripe client secret", re: /cs_live_[A-Za-z0-9]{16,}/ },
   { name: "Admin token", re: /snip_admin_[a-f0-9]{32,}/ },
