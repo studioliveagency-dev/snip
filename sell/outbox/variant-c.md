@@ -2,10 +2,10 @@ Subject: Quick question about [produit]
 
 Hi [nom],
 
-Curious — when you sell [produit] to clients, do you ever need a second product in the catalog? I sell a Cloudflare Workers SaaS starter ($49) and do white-label deploys on client domains ($200). Stripe-only billing, MIT-licensed.
+When you sell [produit] to clients, would a second catalog product help? I sell a Cloudflare Workers SaaS starter ($49) + white-label deploys ($200). Stripe-only, MIT.
 
 [angle]
 
-Would that fit anything on your roadmap, or should I get out of your inbox?
+Worth a look, or get out of your inbox?
 
 Christophe
