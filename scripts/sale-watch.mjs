@@ -23,6 +23,32 @@ async function check() {
   const body = `Métriques modifiées :\n${lines}\n\nStats complètes :\n${JSON.stringify(stats, null, 1)}\n`;
   execSync(`node scripts/gmail.mjs send studioliveagency@gmail.com "${subj}" "${body.replace(/"/g, '\\"').replace(/\n/g, " ")}"`);
   console.log(new Date().toISOString(), "EMAIL SENT:", subj, lines);
+
+  // 新买家 → 自动发交付邮件（白标按买家邮箱语言选模板，默认英文）
+  if ((stats.whitelabel_sale ?? 0) > (prev.whitelabel_sale ?? 0) || (stats.starter_sale ?? 0) > (prev.starter_sale ?? 0)) {
+    try {
+      const cfg = readFileSync("COMPTES.md", "utf8");
+      const token = cfg.match(/ADMIN_TOKEN=(\S+)/)?.[1];
+      const exp = await (await fetch(`https://snip.studioliveagency.workers.dev/api/admin/export?token=${token}`)).json();
+      const buyers = [
+        ...Object.keys(exp["whitelabel:buyer:"] || {}).map((k) => ({ email: k.replace("whitelabel:buyer:", ""), kind: "whitelabel" })),
+        ...Object.keys(exp["starter:buyer:"] || {}).map((k) => ({ email: k.replace("starter:buyer:", ""), kind: "starter" })),
+      ];
+      const deliveredFile = "sell/.delivered.json";
+      const delivered = existsSync(deliveredFile) ? JSON.parse(readFileSync(deliveredFile, "utf8")) : [];
+      for (const b of buyers) {
+        const key = b.kind + ":" + b.email;
+        if (delivered.includes(key) || !b.email.includes("@")) continue;
+        delivered.push(key);
+        const tpl = readFileSync(b.email.match(/[\u4e00-\u9fff]/) ? "sell/outbox/delivery-whitelabel-fr.md" : "sell/outbox/delivery-whitelabel-en.md", "utf8");
+        const [s, ...bl] = tpl.split("\n");
+        writeFileSync("/tmp/snip-delivery.txt", bl.join("\n").trim().replaceAll("[nom]", b.email.split("@")[0]).replaceAll("[Prénom]", b.email.split("@")[0]).replaceAll("[First name]", b.email.split("@")[0]));
+        execSync(`node scripts/gmail.mjs send ${b.email} "${s.replace(/^Subject:\s*/, "")}" /tmp/snip-delivery.txt`);
+        console.log(new Date().toISOString(), "DELIVERY SENT ->", b.email);
+      }
+      writeFileSync(deliveredFile, JSON.stringify(delivered));
+    } catch (e) { console.log("delivery err", e.message); }
+  }
 }
 
 if (LOOP) {

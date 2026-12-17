@@ -9,3 +9,4 @@ scripts/*.png
 monitor.log
 .monitor-state.json
 sell/.sale-state.json
+sell/.delivered.json
