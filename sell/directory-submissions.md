@@ -1,0 +1,30 @@
+# Kit de soumission annuaires — Snip
+
+## Copy standard
+- **Nom** : Snip
+- **Tagline** : Open-source link shortener + click analytics API
+- **URL** : https://snip.studioliveagency.workers.dev
+- **Description courte** : Free link shortener and click analytics API on Cloudflare Workers. Free forever for 25 links, API key in 10 seconds. MIT licensed, self-hostable with one wrangler deploy. Pro adds custom slugs and full click history.
+- **Catégories** : Developer Tools, SaaS, Open Source, API, Marketing
+- **Tags** : url shortener, link shortener, analytics, api, cloudflare workers, open source, self-hosted
+- **Logo** : sell/logo.png (480×480)
+- **Screenshots** : sell/screenshots/ (landing, dash, starter, unshorten)
+- **GitHub** : https://github.com/studioliveagency-dev/snip
+- **Twitter/X** : @bigoliveagency
+
+## Tracker
+| Annuaire | URL soumission | État | Date | Notes |
+|---|---|---|---|---|
+| NextGen Tools | nxgntools.com | ✅ Queued | 17-Dec-2026 | Free queue #7365 (~2028); account studioliveagency3397 (OTP login); upgrade to Premium $19 anytime to launch next Monday |
+| SaaSHub | saashub.com | ⏳ blocked | | Cloudflare challenge on login — needs real browser |
+| AlternativeTo | alternativeto.net | ⏳ | | account required |
+| Slant | slant.co | ⏳ | | account required |
+| Stackshare | stackshare.io | ⏳ | | GitHub OAuth required |
+| Launching Next | launchingnext.com | ✅ Submitted | 17-Dec-2026 | Submission ID 204820; email notice if published; $99 optional upgrade skipped |
+| Startup Buffer | startupbuffer.com | ✅ In review | 17-Dec-2026 | Free listing submitted, still in review; promote page skipped |
+| SideProjectors | sideprojectors.com | ⏳ | | |
+| OpenAlternative | openalternative.co | 🔶 Magic link sent | 17-Dec-2026 | Magic link emailed to studioliveagency@gmail.com — paste link URL to continue |
+| PitchWall (ex-BetaPage) | pitchwall.co | ⏳ blocked | | OAuth only (Google/GitHub/Microsoft/Discord) |
+| ToolFinder | toolfinder.co | ⏳ | | |
+| There's An AI | — | ❌ | | pas pertinent |
+| BetaList | — | ❌ | | payant |
