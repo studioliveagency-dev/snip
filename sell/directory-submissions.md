@@ -37,3 +37,5 @@
 - **LaunchIgniter** — ❌ /submit vide, login requis. Skip.
 - **dev.to article #6** — rédigé (`sell/devto-article-6.md`), script `devto-publish.mjs` généralisé (arg fichier). Publication bloquée : pas de session dev.to (Chrome debug absent, navigateur agent redirige vers /magic_links/new).
 - **Admin export audit** — 22 signups = 100% tests/bots ; starter:buyer et whitelabel:buyer vides. Un signup organique-bot : agentmail.to.
+- **BetaList** — ✅ DRAFT CRÉÉ via Agent API (token n74r8DkY..., logo uploadé). Claim URL (expire 24 déc): https://betalist.com/claim/n74r8DkYqhHQJwfMPMZmu8EjBD9TDeZK — ouvrir, confirmer email, choisir plan. Requiert paiement/claim humain.
+- **Uneed** — ⏳ soumission possible sans compte au début, signup requis pour sauvegarder. À faire.
