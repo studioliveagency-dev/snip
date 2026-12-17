@@ -1,15 +1,15 @@
-Subject: Your Snip white-label access
+Subject: Votre accès white-label Snip
 
-Hi [nom],
+Salut [Prénom],
 
-Thanks for your purchase!
+Merci pour votre achat !
 
-🔗 Repo access: https://github.com/studioliveagency-dev/snip
-📖 Docs: https://github.com/studioliveagency-dev/snip/blob/master/sell/boilerplate/README-STARTER.md
-🚀 Deploy: `npx wrangler deploy` after wrangler.toml setup (~10 min)
+🔗 Accès repo : https://github.com/studioliveagency-dev/snip
+📖 Documentation : https://github.com/studioliveagency-dev/snip/blob/master/sell/boilerplate/README-STARTER.md
+🚀 Setup rapide : `npx wrangler deploy` après config wrangler.toml (~10 min)
 
-White-label note: I can deploy it on YOUR domain with your branding and your Stripe — just reply with the domain.
+Note white-label : je peux déployer sur VOTRE domaine avec votre branding et votre Stripe — répondez avec le nom de domaine.
 
-Support: reply to this email, I answer personally.
+Support : répondez à cet email, je réponds personnellement.
 
 Christophe
