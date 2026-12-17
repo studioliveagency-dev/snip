@@ -836,7 +836,8 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     if (pathname === "/api/portal" && request.method === "POST") return billingPortal(request, env, url);
     if (pathname === "/api/stripe-webhook" && request.method === "POST") return stripeWebhook(request, env);
     if (pathname === "/api/admin/export" && request.method === "GET") {
-      const tok = url.searchParams.get("token") ?? "";
+      const authHdr = request.headers.get("authorization") ?? "";
+      const tok = authHdr.startsWith("Bearer ") ? authHdr.slice(7) : url.searchParams.get("token") ?? "";
       if (!env.ADMIN_TOKEN || tok !== env.ADMIN_TOKEN) return json({ error: "unauthorized" }, 401);
       const out: Record<string, Record<string, unknown>> = {};
       for (const prefix of ["lead:", "email:", "starter:buyer:", "whitelabel:buyer:", "issue:"]) {

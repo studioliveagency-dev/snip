@@ -27,9 +27,11 @@ async function check() {
   // 新买家 → 自动发交付邮件（白标按买家邮箱语言选模板，默认英文）
   if ((stats.whitelabel_sale ?? 0) > (prev.whitelabel_sale ?? 0) || (stats.starter_sale ?? 0) > (prev.starter_sale ?? 0)) {
     try {
-      const cfg = readFileSync("COMPTES.md", "utf8");
-      const token = cfg.match(/ADMIN_TOKEN=(\S+)/)?.[1];
-      const exp = await (await fetch(`https://snip.studioliveagency.workers.dev/api/admin/export?token=${token}`)).json();
+      const token = process.env.SNIP_ADMIN_TOKEN
+        ?? (existsSync("COMPTES.md") ? readFileSync("COMPTES.md", "utf8").match(/ADMIN_TOKEN=(\S+)/)?.[1] : null);
+      const exp = await (await fetch("https://snip.studioliveagency.workers.dev/api/admin/export", {
+        headers: { authorization: `Bearer ${token}` },
+      })).json();
       const buyers = [
         ...Object.keys(exp["whitelabel:buyer:"] || {}).map((k) => ({ email: k.replace("whitelabel:buyer:", ""), kind: "whitelabel" })),
         ...Object.keys(exp["starter:buyer:"] || {}).map((k) => ({ email: k.replace("starter:buyer:", ""), kind: "starter" })),

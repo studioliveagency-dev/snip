@@ -9,10 +9,16 @@ import { ImapFlow } from "imapflow";
 import nodemailer from "nodemailer";
 import { readFileSync, existsSync } from "node:fs";
 
-const cfg = readFileSync("COMPTES.md", "utf8");
-const GMAIL_USER = cfg.match(/GMAIL_USER=(\S+)/)?.[1];
-const GMAIL_APP_PASSWORD = cfg.match(/GMAIL_APP_PASSWORD=(\S+)/)?.[1];
-if (!GMAIL_USER || !GMAIL_APP_PASSWORD) { console.error("Gmail credentials missing in COMPTES.md"); process.exit(1); }
+// Secrets : variables d'environnement SNIP_* en priorité ; fallback COMPTES.md
+// pendant la transition (fallback retiré au commit de suppression du fichier).
+let GMAIL_USER = process.env.SNIP_GMAIL_USER;
+let GMAIL_APP_PASSWORD = process.env.SNIP_GMAIL_APP_PASSWORD;
+if ((!GMAIL_USER || !GMAIL_APP_PASSWORD) && existsSync("COMPTES.md")) {
+  const cfg = readFileSync("COMPTES.md", "utf8");
+  GMAIL_USER ??= cfg.match(/GMAIL_USER=(\S+)/)?.[1];
+  GMAIL_APP_PASSWORD ??= cfg.match(/GMAIL_APP_PASSWORD=(\S+)/)?.[1];
+}
+if (!GMAIL_USER || !GMAIL_APP_PASSWORD) { console.error("Gmail credentials missing (env SNIP_GMAIL_* or COMPTES.md)"); process.exit(1); }
 
 const imap = () => new ImapFlow({
   host: "imap.gmail.com", port: 993, secure: true,
