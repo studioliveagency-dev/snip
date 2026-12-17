@@ -19,7 +19,7 @@ const PATTERNS = [
 ];
 
 const files = execSync("git diff --cached --name-only --diff-filter=ACM", { encoding: "utf8" })
-  .split("\n").filter(Boolean).filter((f) => !f.startsWith("sell/") && !f.includes("COMPTES"));
+  .split("\n").filter(Boolean);
 
 let bad = [];
 for (const f of files) {
