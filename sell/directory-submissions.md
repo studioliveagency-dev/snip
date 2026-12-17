@@ -29,3 +29,11 @@
 | ToolFinder | toolfinder.co | ⏳ | | |
 | There's An AI | — | ❌ | | pas pertinent |
 | BetaList | — | ❌ | | payant |
+
+## 2026-12-17 (suite)
+
+- **LibHunt** — ✅ INDEXÉ AUTOMATIQUEMENT (page alternatives générée : https://www.libhunt.com/r/studioliveagency-dev/snip). Backlink gratuit, aucune action requise. Concurrents détectés : linkrovia, cligc_link, rdyrct (shorteners Workers aussi).
+- **Microlaunch** — ❌ free path inexistant en pratique (Launch Pro $39+, signup requis). Skip.
+- **LaunchIgniter** — ❌ /submit vide, login requis. Skip.
+- **dev.to article #6** — rédigé (`sell/devto-article-6.md`), script `devto-publish.mjs` généralisé (arg fichier). Publication bloquée : pas de session dev.to (Chrome debug absent, navigateur agent redirige vers /magic_links/new).
+- **Admin export audit** — 22 signups = 100% tests/bots ; starter:buyer et whitelabel:buyer vides. Un signup organique-bot : agentmail.to.

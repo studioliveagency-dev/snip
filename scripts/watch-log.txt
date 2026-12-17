@@ -41,3 +41,273 @@ node:internal/modules/run_main:107
 }
 
 Node.js v24.19.0
+=== 2026-12-11  9:00:03,89 === 
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+[TypeError: Failed to parse URL from # Une URL de post Reddit par ligne (vos publications ├á surveiller).json] {
+  [cause]: TypeError: Invalid URL
+      at new URL (node:internal/url:840:25)
+      at new Request (node:internal/deps/undici/undici:12072:25)
+      at fetch (node:internal/deps/undici/undici:12997:25)
+      at fetch (node:internal/deps/undici/undici:17708:10)
+      at fetch (node:internal/bootstrap/web/exposed-window-or-worker:83:12)
+      at file:///C:/Users/chris/CascadeProjects/riche/scripts/watch-reddit.mjs:7:19
+      at ModuleJob.run (node:internal/modules/esm/module_job:439:25)
+      at async node:internal/modules/esm/loader:643:26
+      at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+    code: 'ERR_INVALID_URL',
+    input: '# Une URL de post Reddit par ligne (vos publications ├á surveiller).json'
+  }
+}
+
+Node.js v24.19.0
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+[TypeError: Failed to parse URL from # Ex: https://www.reddit.com/r/SideProject/comments/xxxx/titre.json] {
+  [cause]: TypeError: Invalid URL
+      at new URL (node:internal/url:840:25)
+      at new Request (node:internal/deps/undici/undici:12072:25)
+      at fetch (node:internal/deps/undici/undici:12997:25)
+      at fetch (node:internal/deps/undici/undici:17708:10)
+      at fetch (node:internal/bootstrap/web/exposed-window-or-worker:83:12)
+      at file:///C:/Users/chris/CascadeProjects/riche/scripts/watch-reddit.mjs:7:19
+      at ModuleJob.run (node:internal/modules/esm/module_job:439:25)
+      at async node:internal/modules/esm/loader:643:26
+      at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+    code: 'ERR_INVALID_URL',
+    input: '# Ex: https://www.reddit.com/r/SideProject/comments/xxxx/titre.json'
+  }
+}
+
+Node.js v24.19.0
+HTTP 403
+Assertion failed: !(handle->flags & UV_HANDLE_CLOSING), file src\win\async.c, line 94
+=== 2026-12-12  9:00:05,17 === 
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+[TypeError: Failed to parse URL from # Une URL de post Reddit par ligne (vos publications ├á surveiller).json] {
+  [cause]: TypeError: Invalid URL
+      at new URL (node:internal/url:840:25)
+      at new Request (node:internal/deps/undici/undici:12072:25)
+      at fetch (node:internal/deps/undici/undici:12997:25)
+      at fetch (node:internal/deps/undici/undici:17708:10)
+      at fetch (node:internal/bootstrap/web/exposed-window-or-worker:83:12)
+      at file:///C:/Users/chris/CascadeProjects/riche/scripts/watch-reddit.mjs:7:19
+      at ModuleJob.run (node:internal/modules/esm/module_job:439:25)
+      at async node:internal/modules/esm/loader:643:26
+      at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+    code: 'ERR_INVALID_URL',
+    input: '# Une URL de post Reddit par ligne (vos publications ├á surveiller).json'
+  }
+}
+
+Node.js v24.19.0
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+[TypeError: Failed to parse URL from # Ex: https://www.reddit.com/r/SideProject/comments/xxxx/titre.json] {
+  [cause]: TypeError: Invalid URL
+      at new URL (node:internal/url:840:25)
+      at new Request (node:internal/deps/undici/undici:12072:25)
+      at fetch (node:internal/deps/undici/undici:12997:25)
+      at fetch (node:internal/deps/undici/undici:17708:10)
+      at fetch (node:internal/bootstrap/web/exposed-window-or-worker:83:12)
+      at file:///C:/Users/chris/CascadeProjects/riche/scripts/watch-reddit.mjs:7:19
+      at ModuleJob.run (node:internal/modules/esm/module_job:439:25)
+      at async node:internal/modules/esm/loader:643:26
+      at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+    code: 'ERR_INVALID_URL',
+    input: '# Ex: https://www.reddit.com/r/SideProject/comments/xxxx/titre.json'
+  }
+}
+
+Node.js v24.19.0
+HTTP 403
+Assertion failed: !(handle->flags & UV_HANDLE_CLOSING), file src\win\async.c, line 94
+=== 2026-12-13  9:00:04,89 === 
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+[TypeError: Failed to parse URL from # Une URL de post Reddit par ligne (vos publications ├á surveiller).json] {
+  [cause]: TypeError: Invalid URL
+      at new URL (node:internal/url:840:25)
+      at new Request (node:internal/deps/undici/undici:12072:25)
+      at fetch (node:internal/deps/undici/undici:12997:25)
+      at fetch (node:internal/deps/undici/undici:17708:10)
+      at fetch (node:internal/bootstrap/web/exposed-window-or-worker:83:12)
+      at file:///C:/Users/chris/CascadeProjects/riche/scripts/watch-reddit.mjs:7:19
+      at ModuleJob.run (node:internal/modules/esm/module_job:439:25)
+      at async node:internal/modules/esm/loader:643:26
+      at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+    code: 'ERR_INVALID_URL',
+    input: '# Une URL de post Reddit par ligne (vos publications ├á surveiller).json'
+  }
+}
+
+Node.js v24.19.0
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+[TypeError: Failed to parse URL from # Ex: https://www.reddit.com/r/SideProject/comments/xxxx/titre.json] {
+  [cause]: TypeError: Invalid URL
+      at new URL (node:internal/url:840:25)
+      at new Request (node:internal/deps/undici/undici:12072:25)
+      at fetch (node:internal/deps/undici/undici:12997:25)
+      at fetch (node:internal/deps/undici/undici:17708:10)
+      at fetch (node:internal/bootstrap/web/exposed-window-or-worker:83:12)
+      at file:///C:/Users/chris/CascadeProjects/riche/scripts/watch-reddit.mjs:7:19
+      at ModuleJob.run (node:internal/modules/esm/module_job:439:25)
+      at async node:internal/modules/esm/loader:643:26
+      at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+    code: 'ERR_INVALID_URL',
+    input: '# Ex: https://www.reddit.com/r/SideProject/comments/xxxx/titre.json'
+  }
+}
+
+Node.js v24.19.0
+HTTP 403
+Assertion failed: !(handle->flags & UV_HANDLE_CLOSING), file src\win\async.c, line 94
+=== 2026-12-14  9:00:03,52 === 
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+[TypeError: Failed to parse URL from # Une URL de post Reddit par ligne (vos publications ├á surveiller).json] {
+  [cause]: TypeError: Invalid URL
+      at new URL (node:internal/url:840:25)
+      at new Request (node:internal/deps/undici/undici:12072:25)
+      at fetch (node:internal/deps/undici/undici:12997:25)
+      at fetch (node:internal/deps/undici/undici:17708:10)
+      at fetch (node:internal/bootstrap/web/exposed-window-or-worker:83:12)
+      at file:///C:/Users/chris/CascadeProjects/riche/scripts/watch-reddit.mjs:7:19
+      at ModuleJob.run (node:internal/modules/esm/module_job:439:25)
+      at async node:internal/modules/esm/loader:643:26
+      at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+    code: 'ERR_INVALID_URL',
+    input: '# Une URL de post Reddit par ligne (vos publications ├á surveiller).json'
+  }
+}
+
+Node.js v24.19.0
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+[TypeError: Failed to parse URL from # Ex: https://www.reddit.com/r/SideProject/comments/xxxx/titre.json] {
+  [cause]: TypeError: Invalid URL
+      at new URL (node:internal/url:840:25)
+      at new Request (node:internal/deps/undici/undici:12072:25)
+      at fetch (node:internal/deps/undici/undici:12997:25)
+      at fetch (node:internal/deps/undici/undici:17708:10)
+      at fetch (node:internal/bootstrap/web/exposed-window-or-worker:83:12)
+      at file:///C:/Users/chris/CascadeProjects/riche/scripts/watch-reddit.mjs:7:19
+      at ModuleJob.run (node:internal/modules/esm/module_job:439:25)
+      at async node:internal/modules/esm/loader:643:26
+      at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+    code: 'ERR_INVALID_URL',
+    input: '# Ex: https://www.reddit.com/r/SideProject/comments/xxxx/titre.json'
+  }
+}
+
+Node.js v24.19.0
+HTTP 403
+Assertion failed: !(handle->flags & UV_HANDLE_CLOSING), file src\win\async.c, line 94
+=== 2026-12-15  9:00:02,72 === 
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+[TypeError: Failed to parse URL from # Une URL de post Reddit par ligne (vos publications ├á surveiller).json] {
+  [cause]: TypeError: Invalid URL
+      at new URL (node:internal/url:840:25)
+      at new Request (node:internal/deps/undici/undici:12072:25)
+      at fetch (node:internal/deps/undici/undici:12997:25)
+      at fetch (node:internal/deps/undici/undici:17708:10)
+      at fetch (node:internal/bootstrap/web/exposed-window-or-worker:83:12)
+      at file:///C:/Users/chris/CascadeProjects/riche/scripts/watch-reddit.mjs:7:19
+      at ModuleJob.run (node:internal/modules/esm/module_job:439:25)
+      at async node:internal/modules/esm/loader:643:26
+      at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+    code: 'ERR_INVALID_URL',
+    input: '# Une URL de post Reddit par ligne (vos publications ├á surveiller).json'
+  }
+}
+
+Node.js v24.19.0
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+[TypeError: Failed to parse URL from # Ex: https://www.reddit.com/r/SideProject/comments/xxxx/titre.json] {
+  [cause]: TypeError: Invalid URL
+      at new URL (node:internal/url:840:25)
+      at new Request (node:internal/deps/undici/undici:12072:25)
+      at fetch (node:internal/deps/undici/undici:12997:25)
+      at fetch (node:internal/deps/undici/undici:17708:10)
+      at fetch (node:internal/bootstrap/web/exposed-window-or-worker:83:12)
+      at file:///C:/Users/chris/CascadeProjects/riche/scripts/watch-reddit.mjs:7:19
+      at ModuleJob.run (node:internal/modules/esm/module_job:439:25)
+      at async node:internal/modules/esm/loader:643:26
+      at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+    code: 'ERR_INVALID_URL',
+    input: '# Ex: https://www.reddit.com/r/SideProject/comments/xxxx/titre.json'
+  }
+}
+
+Node.js v24.19.0
+HTTP 403
+Assertion failed: !(handle->flags & UV_HANDLE_CLOSING), file src\win\async.c, line 94
+=== 2026-12-16  9:00:02,70 === 
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+[TypeError: Failed to parse URL from # Une URL de post Reddit par ligne (vos publications ├á surveiller).json] {
+  [cause]: TypeError: Invalid URL
+      at new URL (node:internal/url:840:25)
+      at new Request (node:internal/deps/undici/undici:12072:25)
+      at fetch (node:internal/deps/undici/undici:12997:25)
+      at fetch (node:internal/deps/undici/undici:17708:10)
+      at fetch (node:internal/bootstrap/web/exposed-window-or-worker:83:12)
+      at file:///C:/Users/chris/CascadeProjects/riche/scripts/watch-reddit.mjs:7:19
+      at ModuleJob.run (node:internal/modules/esm/module_job:439:25)
+      at async node:internal/modules/esm/loader:643:26
+      at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+    code: 'ERR_INVALID_URL',
+    input: '# Une URL de post Reddit par ligne (vos publications ├á surveiller).json'
+  }
+}
+
+Node.js v24.19.0
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+[TypeError: Failed to parse URL from # Ex: https://www.reddit.com/r/SideProject/comments/xxxx/titre.json] {
+  [cause]: TypeError: Invalid URL
+      at new URL (node:internal/url:840:25)
+      at new Request (node:internal/deps/undici/undici:12072:25)
+      at fetch (node:internal/deps/undici/undici:12997:25)
+      at fetch (node:internal/deps/undici/undici:17708:10)
+      at fetch (node:internal/bootstrap/web/exposed-window-or-worker:83:12)
+      at file:///C:/Users/chris/CascadeProjects/riche/scripts/watch-reddit.mjs:7:19
+      at ModuleJob.run (node:internal/modules/esm/module_job:439:25)
+      at async node:internal/modules/esm/loader:643:26
+      at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+    code: 'ERR_INVALID_URL',
+    input: '# Ex: https://www.reddit.com/r/SideProject/comments/xxxx/titre.json'
+  }
+}
+
+Node.js v24.19.0
+HTTP 403
+Assertion failed: !(handle->flags & UV_HANDLE_CLOSING), file src\win\async.c, line 94
