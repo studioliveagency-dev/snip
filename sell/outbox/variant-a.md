@@ -6,7 +6,7 @@ Saw [produit]. I built Snip — auth, Stripe, analytics on Cloudflare Workers, $
 
 MIT starter $49, white-label $200.
 
-[angle]
+Co-list as a Cloudflare edition?
 
 https://snip.studioliveagency.workers.dev/starter
 
