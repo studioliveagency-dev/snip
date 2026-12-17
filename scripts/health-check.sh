@@ -9,3 +9,8 @@ if [ "$STATUS" != 'active' ]; then
   systemctl --user restart sale-watch.service
   echo "$TS RESTARTED sale-watch (was $STATUS)" >> "$LOG"
 fi
+# env file cron (presence + mode only — jamais de contenu lu)
+if ! { [ -f "$HOME/.config/snip/env" ] && [ "$(stat -c %a "$HOME/.config/snip/env")" = "600" ]; }; then
+  echo "$TS health: env file manquant ou mode incorrect" >&2
+  echo "$TS health: env file manquant ou mode incorrect" >> "$LOG"
+fi
