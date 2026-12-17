@@ -37,7 +37,8 @@ Bumping this once in case it slipped — $200 white-label deploy of a complete W
 
 If it's not a fit, one word back and I won't bother you again.
 
-Christophe`;
+Christophe — Studio Live Agency, Québec
+Reply "stop" to opt out.`;
 
 function hasReply(email) {
   try {

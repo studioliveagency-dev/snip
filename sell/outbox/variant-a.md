@@ -10,4 +10,5 @@ Co-list as a Cloudflare edition?
 
 https://snip.studioliveagency.workers.dev/starter
 
-Christophe
+Christophe — Studio Live Agency, Québec
+Not relevant? Reply "stop" and I won't write again.
