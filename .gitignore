@@ -16,3 +16,5 @@ sell/prospects.csv
 sell/sent.log
 sell/dashboard.html
 sell/.reply-state.json
+sell/prospects_quarantine.csv
+sell/suppression.txt

@@ -15,24 +15,34 @@ const DAILY_MAX = 10, TOTAL_MAX = 50;
 const VARIANT = { dev: "sell/outbox/variant-a.md", agence: "sell/outbox/variant-b.md", mixte: "sell/outbox/variant-c.md" };
 const load = (f) => readFileSync(f, "utf8");
 
+const CSV_KEYS = ["nom", "email", "type", "produit", "url", "angle", "statut", "date_envoi", "date_reponse", "source_type", "source_url"];
+const SUPPRESSION = "sell/suppression.txt";
+const suppressed = new Set(
+  (existsSync(SUPPRESSION) ? load(SUPPRESSION) : "")
+    .split("\n").map((l) => l.trim().toLowerCase())
+    .filter((l) => l && !l.startsWith("#"))
+);
+const BLOCKED_SOURCES = new Set(["git_commit", "unverified"]);
+
 function parseCSV(text) {
   const [header, ...lines] = text.trim().split("\n");
   const keys = header.split(",");
   return lines.filter(Boolean).map((l) => {
-    // CSV simple — les angles peuvent contenir des virgules, on split sur les 6 premières colonnes puis le reste
     const parts = l.split(",");
     const row = {};
     keys.forEach((k, i) => (row[k] = parts[i] ?? ""));
-    row.angle = parts.slice(5, parts.length - 3).join(",");
-    row.statut = parts[parts.length - 3];
-    row.date_envoi = parts[parts.length - 2];
-    row.date_reponse = parts[parts.length - 1];
+    // les 5 dernières colonnes sont statut/date_envoi/date_reponse/source_type/source_url
+    row.angle = parts.slice(5, parts.length - 5).join(",");
+    row.statut = parts[parts.length - 5];
+    row.date_envoi = parts[parts.length - 4];
+    row.date_reponse = parts[parts.length - 3];
+    row.source_type = parts[parts.length - 2];
+    row.source_url = parts[parts.length - 1];
     return row;
   });
 }
 function toCSV(rows) {
-  const keys = ["nom", "email", "type", "produit", "url", "angle", "statut", "date_envoi", "date_reponse"];
-  return keys.join(",") + "\n" + rows.map((r) => keys.map((k) => r[k] ?? "").join(",")).join("\n") + "\n";
+  return CSV_KEYS.join(",") + "\n" + rows.map((r) => CSV_KEYS.map((k) => r[k] ?? "").join(",")).join("\n") + "\n";
 }
 const personalize = (tpl, p) =>
   tpl.replaceAll("[nom]", p.nom.split(" ")[0]).replaceAll("[produit]", p.produit).replaceAll("[angle]", p.angle);
@@ -45,7 +55,12 @@ const quota = Math.min(LIMIT, DAILY_MAX - sentToday, TOTAL_MAX - sentTotal);
 
 if (quota <= 0) { console.log(`Quota atteint (jour:${sentToday}/${DAILY_MAX} total:${sentTotal}/${TOTAL_MAX})`); process.exit(0); }
 
-const queue = rows.filter((r) => r.statut === "prospect" && r.email).slice(0, quota);
+const queue = rows.filter((r) => {
+  if (r.statut !== "prospect" || !r.email) return false;
+  if (suppressed.has(r.email.toLowerCase())) { console.log(`SKIP (suppression): ${r.email}`); return false; }
+  if (BLOCKED_SOURCES.has(r.source_type)) { console.log(`SKIP (source ${r.source_type}): ${r.email}`); return false; }
+  return true;
+}).slice(0, quota);
 console.log(`${SEND ? "SEND" : "DRY-RUN"} — ${queue.length} email(s) (quota jour ${quota})`);
 
 for (const p of queue) {
