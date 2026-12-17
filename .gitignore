@@ -18,3 +18,13 @@ sell/dashboard.html
 sell/.reply-state.json
 sell/prospects_quarantine.csv
 sell/suppression.txt
+
+# Utilitaires locaux — chemins système, jamais dans le repo
+scripts/check-env*
+scripts/make-envfile.ps1
+scripts/restart-watch*
+scripts/rotate-admin-token.ps1
+scripts/test-admin-tokens.ps1
+scripts/test-imap.ps1
+scripts/test-wsl-env.ps1
+scripts/check-wsl-env.sh
