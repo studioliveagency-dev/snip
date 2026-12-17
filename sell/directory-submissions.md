@@ -41,4 +41,4 @@
 - **Uneed** — ⏳ soumission possible sans compte au début, signup requis pour sauvegarder. À faire.
 - **Uneed** — ✅ PRODUIT CRÉÉ (id 94110) : https://www.uneed.best/tool/snip-link-shortener — slug "snip" pris par un homonyme. Option gratuite "submit without scheduling" choisie par le user. Compte lié à studioliveagency@gmail.com (OTP). Upgrades possibles: Fast-track $19.99 (~30 déc), STWL $39.99 (date au choix), free line ~281j + requiert 10 upvotes le jour J.
 - **OpenAlternative** — ❌ rejeté : domaine perso requis (workers.dev refusé) + règle 50+ stars (repo trop récent). Irrécupérable à court terme.
-- **Gmail agent** — ✅ connecté IMAP/SMTP (app password dans fichier d'environnement hors dépôt). `node scripts/gmail.mjs check|search|read|send|reply` — OTPs lus automatiquement, rappels envoyés.
+- **Gmail agent** — ✅ connecté IMAP/SMTP (identifiants dans fichier d'environnement hors dépôt). `node scripts/gmail.mjs check|search|read|send|reply` — OTPs lus automatiquement, rappels envoyés.
