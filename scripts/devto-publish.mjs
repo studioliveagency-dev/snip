@@ -1,6 +1,7 @@
 import puppeteer from "puppeteer-core";
 import { readFileSync } from "node:fs";
-const raw = readFileSync("sell/devto-article-2.md", "utf8").replace(/\r\n/g, "\n");
+const file = process.argv[2] || "sell/devto-article-2.md";
+const raw = readFileSync(file, "utf8").replace(/\r\n/g, "\n");
 const parts = raw.split("---\n");
 const meta = Object.fromEntries(parts[1].trim().split("\n").map((l) => { const i = l.indexOf(":"); return [l.slice(0, i).trim(), l.slice(i + 1).trim()]; }));
 const body = parts.slice(2).join("---\n");

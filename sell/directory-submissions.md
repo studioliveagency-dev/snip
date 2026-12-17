@@ -22,6 +22,7 @@
 | Stackshare | stackshare.io | ⏳ | | GitHub OAuth required |
 | Launching Next | launchingnext.com | ✅ Submitted | 17-Dec-2026 | Submission ID 204820; email notice if published; $99 optional upgrade skipped |
 | Startup Buffer | startupbuffer.com | ✅ In review | 17-Dec-2026 | Free listing submitted, still in review; promote page skipped |
+| selfh.st | selfh.st | ✅ Submitted | 17-Dec-2026 | "My Project" → launch listing, read by editors, not all featured |
 | SideProjectors | sideprojectors.com | ⏳ | | |
 | OpenAlternative | openalternative.co | 🔶 Magic link sent | 17-Dec-2026 | Magic link emailed to studioliveagency@gmail.com — paste link URL to continue |
 | PitchWall (ex-BetaPage) | pitchwall.co | ⏳ blocked | | OAuth only (Google/GitHub/Microsoft/Discord) |
