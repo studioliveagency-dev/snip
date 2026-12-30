@@ -1,0 +1,73 @@
+name: Trigger Agent on Labeled Issue
+
+on:
+  issues:
+    types: [labeled]
+
+# Permissions minimales : l'agent ne peut pas pousser directement sur master
+permissions:
+  contents: read
+  issues: write
+
+# Anti-boucle : empêche plusieurs runs simultanés sur la même issue
+concurrency:
+  group: agent-issue-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  dispatch-agent:
+    # Sécurité 1 : uniquement le label exact "agent-go"
+    # Sécurité 2 : uniquement toi (ou un collaborateur avec droits write/owner)
+    if: >-
+      github.event.label.name == 'agent-go' &&
+      (github.event.sender.login == github.repository_owner ||
+       github.event.issue.author_association == 'OWNER' ||
+       github.event.issue.author_association == 'MEMBER')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Acknowledge issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          gh issue comment "$ISSUE_NUMBER" \
+            --body "🤖 Label \`agent-go\` détecté. Tâche transmise à l'agent (mode PR uniquement, sans accès aux secrets de prod)."
+
+      - name: Send task to Devin API
+        env:
+          # Secret dédié à ajouter dans GitHub -> Settings -> Secrets -> Actions
+          DEVIN_API_KEY: ${{ secrets.DEVIN_API_KEY }}
+          ISSUE_TITLE: ${{ github.event.issue.title }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          ISSUE_URL: ${{ github.event.issue.html_url }}
+          REPO: ${{ github.repository }}
+        run: |
+          if [ -z "$DEVIN_API_KEY" ]; then
+            echo "DEVIN_API_KEY manquant dans GitHub Secrets. Abandon propre."
+            exit 1
+          fi
+
+          # Construction JSON sécurisée (jq évite toute injection shell depuis le texte de l'issue)
+          PROMPT=$(cat <<EOF
+          Repository: ${REPO}
+          Issue: ${ISSUE_URL}
+          Title: ${ISSUE_TITLE}
+
+          Description:
+          ${ISSUE_BODY}
+
+          Règles strictes :
+          - Travaille uniquement sur une nouvelle branche et ouvre une Pull Request (jamais de push sur master).
+          - Ne touche à aucun secret ni à la config Stripe/Cloudflare de production.
+          - Assure-toi que tsc --noEmit et les checks CI (semgrep, gitleaks, osv-scanner) passent.
+          EOF
+          )
+
+          PAYLOAD=$(jq -n --arg prompt "$PROMPT" '{prompt: $prompt}')
+
+          curl -sS -f -X POST "https://api.devin.ai/v1/sessions" \
+            -H "Authorization: Bearer ${DEVIN_API_KEY}" \
+            -H "Content-Type: application/json" \
+            -d "$PAYLOAD" | jq '{session_id, url}'
