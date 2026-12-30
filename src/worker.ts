@@ -34,7 +34,17 @@ const SEC_HEADERS = {
   "x-frame-options": "DENY",
   "referrer-policy": "strict-origin-when-cross-origin",
   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+  "content-security-policy": "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'",
 };
+
+function safeEq(a: string, b: string): boolean {
+  const enc = new TextEncoder();
+  const ba = enc.encode(a), bb = enc.encode(b);
+  if (ba.length !== bb.length) return false;
+  let diff = 0;
+  for (let i = 0; i < ba.length; i++) diff |= ba[i] ^ bb[i];
+  return diff === 0;
+}
 
 const withSec = (res: Response) => {
   const r = new Response(res.body, res);
@@ -765,7 +775,7 @@ async function downloadStarter(request: Request, env: Env, url: URL) {
     );
     const mac = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`redl:${email}:${exp}`));
     const expected = Array.from(new Uint8Array(mac), (b) => b.toString(16).padStart(2, "0")).join("");
-    if (token === expected) {
+    if (safeEq(token, expected)) {
       return env.ASSETS.fetch(new Request(`${url.origin}/snip-saas-starter.zip`, request));
     }
   }
@@ -788,7 +798,7 @@ async function verifyStripeSignature(payload: string, header: string, secret: st
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const mac = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${ts}.${payload}`));
   const expected = Array.from(new Uint8Array(mac), (b) => b.toString(16).padStart(2, "0")).join("");
-  return expected === sig;
+  return safeEq(expected, sig);
 }
 
 async function getWebhookSecret(env: Env): Promise<string | undefined> {
@@ -869,7 +879,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
       await env.USERS.put(rlKey, String(attempts + 1), { expirationTtl: 90000 });
       const authHdr = request.headers.get("authorization") ?? "";
       const tok = authHdr.startsWith("Bearer ") ? authHdr.slice(7) : "";
-      if (!env.ADMIN_TOKEN || tok !== env.ADMIN_TOKEN) return json({ error: "unauthorized" }, 401);
+      if (!env.ADMIN_TOKEN || !safeEq(tok, env.ADMIN_TOKEN)) return json({ error: "unauthorized" }, 401);
       const out: Record<string, Record<string, unknown>> = {};
       for (const prefix of ["lead:", "email:", "starter:buyer:", "whitelabel:buyer:", "issue:"]) {
         const list = await env.USERS.list({ prefix });
@@ -881,7 +891,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     if (pathname.startsWith("/api/admin/setup-") && request.method === "POST") {
       const authHdr = request.headers.get("authorization") ?? "";
       const setupTok = authHdr.startsWith("Bearer ") ? authHdr.slice(7) : "";
-      if (!env.ADMIN_TOKEN || setupTok !== env.ADMIN_TOKEN) return json({ error: "unauthorized" }, 401);
+      if (!env.ADMIN_TOKEN || !safeEq(setupTok, env.ADMIN_TOKEN)) return json({ error: "unauthorized" }, 401);
       if (pathname === "/api/admin/setup-coupon") {
         if (await env.USERS.get("admin:coupon_done")) return json({ error: "gone" }, 410);
         await env.USERS.put("admin:coupon_done", "1");
