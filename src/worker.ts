@@ -847,20 +847,26 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
       }
       return json(out);
     }
-    if (pathname === "/api/admin/setup-coupon" && request.method === "POST") {
-      if (await env.USERS.get("admin:coupon_done")) return json({ error: "gone" }, 410);
-      await env.USERS.put("admin:coupon_done", "1");
-      return setupCoupon(env);
-    }
-    if (pathname === "/api/admin/setup-starter-link" && request.method === "POST") {
-      if (await env.USERS.get("admin:starter_done2")) return json({ error: "gone" }, 410);
-      await env.USERS.put("admin:starter_done2", "1");
-      return setupStarterLink(env, url.origin);
-    }
-    if (pathname === "/api/admin/setup-whitelabel-link" && request.method === "POST") {
-      if (await env.USERS.get("admin:whitelabel_done")) return json({ error: "gone" }, 410);
-      await env.USERS.put("admin:whitelabel_done", "1");
-      return setupWhitelabelLink(env, url.origin);
+    if (pathname.startsWith("/api/admin/setup-") && request.method === "POST") {
+      const authHdr = request.headers.get("authorization") ?? "";
+      const setupTok = authHdr.startsWith("Bearer ") ? authHdr.slice(7) : "";
+      if (!env.ADMIN_TOKEN || setupTok !== env.ADMIN_TOKEN) return json({ error: "unauthorized" }, 401);
+      if (pathname === "/api/admin/setup-coupon") {
+        if (await env.USERS.get("admin:coupon_done")) return json({ error: "gone" }, 410);
+        await env.USERS.put("admin:coupon_done", "1");
+        return setupCoupon(env);
+      }
+      if (pathname === "/api/admin/setup-starter-link") {
+        if (await env.USERS.get("admin:starter_done2")) return json({ error: "gone" }, 410);
+        await env.USERS.put("admin:starter_done2", "1");
+        return setupStarterLink(env, url.origin);
+      }
+      if (pathname === "/api/admin/setup-whitelabel-link") {
+        if (await env.USERS.get("admin:whitelabel_done")) return json({ error: "gone" }, 410);
+        await env.USERS.put("admin:whitelabel_done", "1");
+        return setupWhitelabelLink(env, url.origin);
+      }
+      return json({ error: "not found" }, 404);
     }
 
     if (pathname === "/snip-saas-starter.zip" && request.method === "GET") return downloadStarter(request, env, url);
