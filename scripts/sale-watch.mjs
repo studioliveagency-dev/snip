@@ -6,7 +6,7 @@ import { execSync } from "node:child_process";
 
 const STATS = "https://snip.studioliveagency.workers.dev/api/stats";
 const STATE = "sell/.sale-state.json";
-const WATCHED = ["starter_sale", "whitelabel_sale", "lead", "issue", "checkout"];
+const WATCHED = ["starter_sale", "whitelabel_sale", "paid_sale", "lead", "issue", "checkouts_started"];
 const LOOP = process.argv.includes("--loop");
 const INTERVAL = 10 * 60 * 1000;
 
@@ -19,7 +19,7 @@ async function check() {
   if (!changes.length) return console.log(new Date().toISOString(), "no sale change", JSON.stringify(stats));
 
   const lines = changes.map((k) => `  ${k}: ${prev[k] ?? 0} → ${stats[k]}`).join("\n");
-  const subj = stats.starter_sale || stats.whitelabel_sale ? "💰 VENTE SNIP !" : "Snip — changement funnel";
+  const subj = changes.some((k) => ["paid_sale", "starter_sale", "whitelabel_sale"].includes(k)) ? "💰 VENTE SNIP !" : "Snip — changement funnel";
   const body = `Métriques modifiées :\n${lines}\n\nStats complètes :\n${JSON.stringify(stats, null, 1)}\n`;
   execSync(`node scripts/gmail.mjs send studioliveagency@gmail.com "${subj}" "${body.replace(/"/g, '\\"').replace(/\n/g, " ")}"`);
   console.log(new Date().toISOString(), "EMAIL SENT:", subj, lines);

@@ -8,6 +8,7 @@ export interface Env {
   STRIPE_SECRET_KEY?: string;
   STRIPE_WEBHOOK_SECRET?: string;
   STRIPE_PRICE_ID?: string;
+  STRIPE_ALLOW_TEST?: string;
   GOOGLE_CLIENT_ID?: string;
   ADMIN_TOKEN?: string;
 }
@@ -448,10 +449,12 @@ async function expandUrl(request: Request, env: Env, url: URL) {
 }
 
 async function publicStats(env: Env) {
-  const keys = ["visit", "demo", "signup", "checkout", "click", "lead", "issue", "recover", "starter_visit", "starter_sale", "whitelabel_sale"];
+  const keys = ["visit", "demo", "signup", "click", "lead", "issue", "recover", "starter_visit", "starter_sale", "whitelabel_sale", "checkouts_started", "paid_sale"];
+  const legacy = await env.USERS.get("funnel:checkout");
   const values = await Promise.all(keys.map((k) => env.USERS.get(`funnel:${k}`)));
   const out: Record<string, number> = {};
   keys.forEach((k, i) => { out[k] = parseInt(values[i] ?? "0", 10); });
+  out.checkouts_started += parseInt(legacy ?? "0", 10);
   return json(out);
 }
 
@@ -460,7 +463,7 @@ async function funnelStats(request: Request, env: Env) {
   if (!user) return json({ error: "unauthorized" }, 401);
   const today = new Date().toISOString().slice(0, 10);
   const out: Record<string, { total: number; today: number }> = {};
-  for (const m of ["visit", "demo", "signup", "checkout", "click", "starter_sale"]) {
+  for (const m of ["visit", "demo", "signup", "checkouts_started", "paid_sale", "click", "starter_sale"]) {
     const [t, d] = await Promise.all([env.USERS.get(`funnel:${m}`), env.USERS.get(`funnel:${m}:${today}`)]);
     out[m] = { total: parseInt(t ?? "0", 10), today: parseInt(d ?? "0", 10) };
   }
@@ -534,7 +537,7 @@ async function createCheckout(request: Request, env: Env, url: URL) {
     });
     const session = (await res.json()) as { url?: string; error?: { message?: string } };
     if (!res.ok || !session.url) return json({ error: "stripe_error" }, 502);
-    await funnel(env, "checkout");
+    await funnel(env, "checkouts_started");
     return json({ checkout_url: session.url });
   }
   if (plan === "annual") {
@@ -562,7 +565,7 @@ async function createCheckout(request: Request, env: Env, url: URL) {
     });
     const session = (await res.json()) as { url?: string; error?: { message?: string } };
     if (!res.ok || !session.url) return json({ error: "stripe_error" }, 502);
-    await funnel(env, "checkout");
+    await funnel(env, "checkouts_started");
     return json({ checkout_url: session.url });
   }
   const priceId = env.STRIPE_PRICE_ID;
@@ -587,7 +590,7 @@ async function createCheckout(request: Request, env: Env, url: URL) {
   });
   const session = (await res.json()) as { url?: string; error?: { message?: string } };
   if (!res.ok || !session.url) return json({ error: "stripe_error" }, 502);
-  await funnel(env, "checkout");
+  await funnel(env, "checkouts_started");
   return json({ checkout_url: session.url });
 }
 
@@ -814,25 +817,42 @@ async function stripeWebhook(request: Request, env: Env) {
     return json({ error: "bad_signature" }, 400);
   }
   const event = JSON.parse(payload) as {
+    id?: string;
     type: string;
-    data: { object: { client_reference_id?: string; customer?: string; subscription?: string; status?: string } };
+    livemode?: boolean;
+    data: { object: { id?: string; client_reference_id?: string; customer?: string; subscription?: string; status?: string; payment_status?: string } };
   };
-  const obj = event.data.object;
-  if (event.type === "checkout.session.completed" && !obj.client_reference_id) {
-    const amount = (event.data.object as { amount_total?: number }).amount_total ?? 0;
-    const kind = amount >= 20000 ? "whitelabel" : "starter";
-    await funnel(env, kind === "whitelabel" ? "whitelabel_sale" : "starter_sale");
-    const email = (event.data.object as { customer_details?: { email?: string } }).customer_details?.email;
-    if (email) await env.USERS.put(`${kind}:buyer:${email}`, new Date().toISOString());
+  // Prod: only live, paid events count. Test events ignored unless STRIPE_ALLOW_TEST="1" (local dev).
+  if (event.livemode !== true && env.STRIPE_ALLOW_TEST !== "1") {
+    return json({ received: true, ignored: "test_event" });
   }
-  if (event.type === "checkout.session.completed" && obj.client_reference_id) {
-    const key = obj.client_reference_id;
-    const user = await env.USERS.get<UserData>(`user:${key}`, "json");
-    if (user) {
-      user.plan = "pro";
-      user.stripeCustomerId = obj.customer;
-      await env.USERS.put(`user:${key}`, JSON.stringify(user));
-      if (obj.customer) await env.USERS.put(`customer:${obj.customer}`, key);
+  // Idempotency: each Stripe event processed at most once.
+  const eventKey = `stripe:event:${event.id ?? ""}`;
+  if (event.id && (await env.USERS.get(eventKey))) {
+    return json({ received: true, deduped: true });
+  }
+  if (event.id) await env.USERS.put(eventKey, "1", { expirationTtl: 2592000 });
+  const obj = event.data.object;
+  if (event.type === "checkout.session.completed") {
+    if (obj.payment_status !== "paid") {
+      return json({ received: true, ignored: "not_paid" });
+    }
+    if (!obj.client_reference_id) {
+      const amount = (event.data.object as { amount_total?: number }).amount_total ?? 0;
+      const kind = amount >= 20000 ? "whitelabel" : "starter";
+      await funnel(env, kind === "whitelabel" ? "whitelabel_sale" : "starter_sale");
+      const email = (event.data.object as { customer_details?: { email?: string } }).customer_details?.email;
+      if (email) await env.USERS.put(`${kind}:buyer:${email}`, new Date().toISOString());
+    } else {
+      const key = obj.client_reference_id;
+      const user = await env.USERS.get<UserData>(`user:${key}`, "json");
+      if (user) {
+        user.plan = "pro";
+        user.stripeCustomerId = obj.customer;
+        await env.USERS.put(`user:${key}`, JSON.stringify(user));
+        if (obj.customer) await env.USERS.put(`customer:${obj.customer}`, key);
+        await funnel(env, "paid_sale");
+      }
     }
   }
   if (event.type === "customer.subscription.deleted" && obj.customer) {
