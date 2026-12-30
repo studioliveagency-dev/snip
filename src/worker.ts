@@ -706,8 +706,10 @@ async function redownloadStarter(request: Request, env: Env) {
   let paid = false;
   for (const c of list) {
     const sessions = await stripe(`/checkout/sessions?customer=${c.id}&limit=20`);
-    const ss = (sessions.data as { payment_status?: string; status?: string }[] | undefined) ?? [];
-    if (ss.some((s) => s.payment_status === "paid" || s.status === "complete")) { paid = true; break; }
+    const ss = (sessions.data as { id?: string; payment_status?: string; status?: string }[] | undefined) ?? [];
+    for (const s of ss) {
+      if (s.payment_status === "paid" && s.id && (await sessionIsStarterPurchase(env, s.id))) { paid = true; break; }
+    }
   }
   if (!paid) return json({ error: "no_purchase_found" }, 404);
 
@@ -718,6 +720,25 @@ async function redownloadStarter(request: Request, env: Env) {
   const mac = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`redl:${email}:${exp}`));
   const token = Array.from(new Uint8Array(mac), (b) => b.toString(16).padStart(2, "0")).join("");
   return json({ download: `${new URL(request.url).origin}/snip-saas-starter.zip?email=${encodeURIComponent(email)}&exp=${exp}&token=${token}` });
+}
+
+const STARTER_PRODUCT_NAME = "Cloudflare Workers SaaS Starter";
+
+async function sessionIsStarterPurchase(env: Env, sid: string): Promise<boolean> {
+  const res = await fetch(`https://api.stripe.com/v1/checkout/sessions/${sid}?expand[]=line_items.data.price.product`, {
+    headers: { authorization: `Bearer ${env.STRIPE_SECRET_KEY}` },
+  });
+  if (!res.ok) return false;
+  const s = (await res.json()) as {
+    payment_status?: string;
+    line_items?: { data?: { price?: { product?: { name?: string } | string } }[] };
+  };
+  if (s.payment_status !== "paid") return false;
+  const items = s.line_items?.data ?? [];
+  return items.some((it) => {
+    const p = it.price?.product;
+    return typeof p === "object" && p !== null && p.name === STARTER_PRODUCT_NAME;
+  });
 }
 
 async function downloadStarter(request: Request, env: Env, url: URL) {
@@ -741,12 +762,7 @@ async function downloadStarter(request: Request, env: Env, url: URL) {
   if (!sid.startsWith("cs_")) {
     return Response.redirect(`${url.origin}/starter`, 302);
   }
-  const res = await fetch(`https://api.stripe.com/v1/checkout/sessions/${sid}`, {
-    headers: { authorization: `Bearer ${env.STRIPE_SECRET_KEY}` },
-  });
-  if (!res.ok) return json({ error: "invalid_session", buy: "/starter" }, 402);
-  const s = (await res.json()) as { payment_status?: string; status?: string };
-  if (s.payment_status !== "paid" && s.status !== "complete") {
+  if (!(await sessionIsStarterPurchase(env, sid))) {
     return json({ error: "payment_required", buy: "/starter" }, 402);
   }
   const asset = new Request(`${url.origin}/snip-saas-starter.zip`, request);
