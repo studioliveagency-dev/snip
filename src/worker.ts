@@ -488,6 +488,11 @@ async function createCheckout(request: Request, env: Env, url: URL) {
   const user = await getUser(request, env);
   if (!user) return json({ error: "unauthorized" }, 401);
   if (!env.STRIPE_SECRET_KEY) return json({ error: "billing_not_configured" }, 503);
+  const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
+  const rlKey = `rl:checkout:${ip}:${Math.floor(Date.now() / 86400000)}`;
+  const attempts = parseInt((await env.USERS.get(rlKey)) ?? "0", 10);
+  if (attempts >= 10) return json({ error: "rate_limited" }, 429);
+  await env.USERS.put(rlKey, String(attempts + 1), { expirationTtl: 90000 });
   const plan = url.searchParams.get("plan");
   let body: URLSearchParams;
   if (plan === "lifetime") {
@@ -852,8 +857,13 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     if (pathname === "/api/portal" && request.method === "POST") return billingPortal(request, env, url);
     if (pathname === "/api/stripe-webhook" && request.method === "POST") return stripeWebhook(request, env);
     if (pathname === "/api/admin/export" && request.method === "GET") {
+      const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
+      const rlKey = `rl:admin:${ip}:${Math.floor(Date.now() / 86400000)}`;
+      const attempts = parseInt((await env.USERS.get(rlKey)) ?? "0", 10);
+      if (attempts >= 20) return json({ error: "rate_limited" }, 429);
+      await env.USERS.put(rlKey, String(attempts + 1), { expirationTtl: 90000 });
       const authHdr = request.headers.get("authorization") ?? "";
-      const tok = authHdr.startsWith("Bearer ") ? authHdr.slice(7) : url.searchParams.get("token") ?? "";
+      const tok = authHdr.startsWith("Bearer ") ? authHdr.slice(7) : "";
       if (!env.ADMIN_TOKEN || tok !== env.ADMIN_TOKEN) return json({ error: "unauthorized" }, 401);
       const out: Record<string, Record<string, unknown>> = {};
       for (const prefix of ["lead:", "email:", "starter:buyer:", "whitelabel:buyer:", "issue:"]) {
