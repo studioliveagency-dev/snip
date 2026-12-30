@@ -15,19 +15,20 @@ const load = (f) => readFileSync(f, "utf8");
 function parseCSV(text) {
   const [header, ...lines] = text.trim().split("\n");
   const keys = header.split(",");
+  const core = ["nom", "email", "type", "produit", "url", "statut", "date_envoi", "date_reponse", "source_type", "source_url"];
   return lines.filter(Boolean).map((l) => {
     const parts = l.split(",");
     const row = {};
-    keys.forEach((k, i) => (row[k] = parts[i] ?? ""));
-    row.angle = parts.slice(5, parts.length - 3).join(",");
-    row.statut = parts[parts.length - 3];
-    row.date_envoi = parts[parts.length - 2];
-    row.date_reponse = parts[parts.length - 1];
+    // angle peut contenir des virgules : on extrait les colonnes fixes par position
+    const idx = {};
+    keys.forEach((k, i) => (idx[k] = i));
+    core.forEach((k) => (row[k] = parts[idx[k]] ?? ""));
+    row.angle = parts.slice(idx.url + 1, idx.statut).join(",");
     return row;
   });
 }
 const toCSV = (rows) => {
-  const keys = ["nom", "email", "type", "produit", "url", "angle", "statut", "date_envoi", "date_reponse"];
+  const keys = ["nom", "email", "type", "produit", "url", "angle", "statut", "date_envoi", "date_reponse", "source_type", "source_url"];
   return keys.join(",") + "\n" + rows.map((r) => keys.map((k) => r[k] ?? "").join(",")).join("\n") + "\n";
 };
 
