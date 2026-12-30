@@ -252,14 +252,15 @@ async function signup(request: Request, env: Env) {
   if (!body.email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(body.email)) {
     return json({ error: "invalid email" }, 400);
   }
-  const existing = await env.USERS.get(`email:${body.email}`);
+  const email = body.email.toLowerCase();
+  const existing = await env.USERS.get(`email:${email}`);
   if (existing) return json({ error: "email_taken" }, 409);
 
   const apiKey = `snip_${rand(32)}`;
   const hashed = await hashKey(apiKey);
-  const user: UserData = { email: body.email, plan: "free", created: new Date().toISOString() };
+  const user: UserData = { email, plan: "free", created: new Date().toISOString() };
   await env.USERS.put(`user:${hashed}`, JSON.stringify(user));
-  await env.USERS.put(`email:${body.email}`, hashed);
+  await env.USERS.put(`email:${email}`, hashed);
   await funnel(env, "signup");
   return json({ api_key: apiKey, plan: "free" }, 201);
 }
@@ -342,6 +343,9 @@ async function recoverPlan(request: Request, env: Env) {
   if (s.payment_status !== "paid" && s.status !== "complete") {
     return json({ error: "not_paid" }, 402);
   }
+  if (await env.USERS.get(`recovered:${body.session_id}`)) {
+    return json({ error: "session_already_used" }, 409);
+  }
   if (s.customer_details?.email?.toLowerCase() !== body.email.toLowerCase()) {
     return json({ error: "email_mismatch" }, 403);
   }
@@ -353,6 +357,7 @@ async function recoverPlan(request: Request, env: Env) {
   user.stripeCustomerId = s.customer;
   await env.USERS.put(`user:${key}`, JSON.stringify(user));
   if (s.customer) await env.USERS.put(`customer:${s.customer}`, key);
+  await env.USERS.put(`recovered:${body.session_id}`, "1");
   await funnel(env, "recover");
   return json({ ok: true, plan: "pro" });
 }
@@ -518,7 +523,7 @@ async function createCheckout(request: Request, env: Env, url: URL) {
       body,
     });
     const session = (await res.json()) as { url?: string; error?: { message?: string } };
-    if (!res.ok || !session.url) return json({ error: session.error?.message ?? "stripe_error" }, 502);
+    if (!res.ok || !session.url) return json({ error: "stripe_error" }, 502);
     await funnel(env, "checkout");
     return json({ checkout_url: session.url });
   }
@@ -546,7 +551,7 @@ async function createCheckout(request: Request, env: Env, url: URL) {
       body,
     });
     const session = (await res.json()) as { url?: string; error?: { message?: string } };
-    if (!res.ok || !session.url) return json({ error: session.error?.message ?? "stripe_error" }, 502);
+    if (!res.ok || !session.url) return json({ error: "stripe_error" }, 502);
     await funnel(env, "checkout");
     return json({ checkout_url: session.url });
   }
@@ -571,7 +576,7 @@ async function createCheckout(request: Request, env: Env, url: URL) {
     body,
   });
   const session = (await res.json()) as { url?: string; error?: { message?: string } };
-  if (!res.ok || !session.url) return json({ error: session.error?.message ?? "stripe_error" }, 502);
+  if (!res.ok || !session.url) return json({ error: "stripe_error" }, 502);
   await funnel(env, "checkout");
   return json({ checkout_url: session.url });
 }
@@ -592,7 +597,7 @@ async function billingPortal(request: Request, env: Env, url: URL) {
     }),
   });
   const s = (await res.json()) as { url?: string; error?: { message?: string } };
-  if (!res.ok || !s.url) return json({ error: s.error?.message ?? "stripe_error" }, 502);
+  if (!res.ok || !s.url) return json({ error: "stripe_error" }, 502);
   return json({ portal_url: s.url });
 }
 
@@ -922,13 +927,13 @@ export default {
     const isHuman = /mozilla/i.test(ua);
     if (isHuman && request.method === "GET" && (pathname === "/starter" || pathname === "/fr/starter")) {
       ctx.waitUntil(funnel(env, "starter_visit"));
-      const src = url.searchParams.get("utm_source");
-      if (src) ctx.waitUntil(funnel(env, `starter_visit:src:${src.slice(0, 32)}`));
+      const src = url.searchParams.get("utm_source")?.toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 24);
+      if (src) ctx.waitUntil(funnel(env, `starter_visit:src:${src}`));
     }
     if (isHuman && request.method === "GET" && (pathname === "/" || pathname === "/fr" || pathname === "/fr/")) {
       ctx.waitUntil(funnel(env, "visit"));
-      const src = url.searchParams.get("utm_source");
-      if (src) ctx.waitUntil(funnel(env, `visit:src:${src.slice(0, 32)}`));
+      const src = url.searchParams.get("utm_source")?.toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 24);
+      if (src) ctx.waitUntil(funnel(env, `visit:src:${src}`));
     }
     const res = await route(request, env, ctx);
     if (res.status === 404) return withSec(await env.ASSETS.fetch(request));
