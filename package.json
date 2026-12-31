@@ -30,5 +30,8 @@
     "mailparser": "^3.15.5",
     "nodemailer": "^10.6.7",
     "puppeteer": "^26.1.0"
+  },
+  "overrides": {
+    "ws": "^8.23.2"
   }
 }
