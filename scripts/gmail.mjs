@@ -76,6 +76,78 @@ if (cmd === "check") {
     });
     console.log(`replied to ${to}:`, r.messageId);
   } finally { lock.release(); await c.logout(); }
+} else if (cmd === "organize") {
+  // Classe les N derniers courriels dans des dossiers Gmail (labels IMAP).
+  // Usage: organize [n=300] [apply]   — sans "apply", dry-run (affiche le plan)
+  const n = Number(args[0] || 300);
+  const apply = args.includes("apply");
+  const RULES = [
+    ["Clients", /^(makerkit\.dev|creativedesignsguru\.com|shipped\.club|saascifacts\.com|usejam\.com|workos\.com|propelauth\.com|clerk\.com|supabase\.com|resend\.com|trigger\.tools)$|benoitconteurelectrique@gmail\.com/i],
+    ["Programmes/Fazier", /(^|\.)fazier\.com$/i],
+    ["Programmes/dev.to", /(^|\.)(dev\.to|forem\.com)$/i],
+    ["Programmes/AlternativeTo", /(^|\.)alternativeto\.net$/i],
+    ["Programmes/ToolFinder", /(^|\.)toolfinder\.com$/i],
+    ["Programmes/Uneed", /(^|\.)uneed\.best$/i],
+    ["Programmes/ProductHunt", /(^|\.)producthunt\.com$/i],
+    ["Programmes/HackerNews", /(^|\.)ycombinator\.com$/i],
+    ["Programmes/IndieHackers", /(^|\.)indiehackers\.com$/i],
+    ["Programmes/BetaList", /(^|\.)betalist\.com$/i],
+    ["Programmes/LaunchPact", /(^|\.)launchpact\.io$/i],
+    ["Programmes/NxgnTools", /(^|\.)nxgntools\.com$/i],
+    ["Programmes/OpenAlternative", /(^|\.)openalternative\.co$/i],
+    ["Programmes/StartupBuffer", /(^|\.)startupbuffer\.com$/i],
+    ["Programmes/LaunchingNext", /(^|\.)launchingnext\.com$/i],
+    ["Programmes/TinyLaunch", /(^|\.)tinylaunch\.com$/i],
+    ["Programmes/Seeto", /(^|\.)seeto\.ai$/i],
+    ["Programmes/LoungeAI", /(^|\.)lounge\.ai$/i],
+    ["Alertes", /(^|\.)(netcraft\.com)$/i],
+    ["Rapports", /^studioliveagency@gmail\.com$/i],
+    ["Anciens-Projets/BigoLive", /(^|\.)(kartelmusik\.com|textnow\.me|go-text\.me|mail\.textnow\.com)$/i],
+    ["Anciens-Projets/BigoLive", /nancy\.provencher@(yahoo\.fr|icloud\.com)$/i],
+    ["Anciens-Projets/BigoLive", /@hotmail\.com$/i],
+    ["Anciens-Projets/BigoLive", /(^|\.)calendly\.com$/i],
+    ["Anciens-Projets/Shopify", /(^|\.)(shopify\.com|woocommerce\.com|wordpress\.com)$/i],
+    ["Anciens-Projets/Canva", /(^|\.)canva\.com$/i],
+    ["Anciens-Projets/Amper", /(^|\.)ampermusic\.com$/i],
+    ["Anciens-Projets/BigoLive", /(^|\.)bigo\.(sg|tv)$/i],
+    ["Anciens-Projets/Fiverr", /(^|\.)fiverr\.com$/i],
+    ["Anciens-Projets/Outils", /(^|\.)(aiva\.ai|synthesia\.io|instatext\.io|lightricks\.com|grammarly\.com|onlyfans\.com)$/i],
+    ["Perso", /^(christophe\.gc87@gmail\.com|noreply@(account|mail)\.google\.com)$/i],
+    ["GitHub", /(^|\.)github\.com$/i],
+    ["Stripe", /(^|\.)stripe\.com$/i],
+    ["Cloudflare", /(^|\.)(cloudflare\.com|workers\.dev)$/i],
+    ["Newsletters", /(^|\.)(alibaba\.com|lyftmail\.com|trip\.com|daz3d\.com|emergent\.sh|asus\.com|tiktok\.com|kick\.com|pixlr\.com|canadapost-postescanada\.ca|doordash\.com|beehiiv\.com|openai\.com|slack\.com|medium\.com|substack\.com|mailchimp\.com|sendgrid\.net|linkedin\.com|twitter\.com|x\.com|facebook\.com|instagram\.com|youtube\.com|google\.com|ebay\.ca|ebay\.com|wildroll\.com|gomining\.com|jameo\.com|kimi\.ai|fongo\.com|topsurveys\.app|realtor\.ca|airwallex\.com|activision\.com|discord\.com|zenfy\.ac|claude\.com|bubble\.io|wish\.com|shopifyemail\.com)$/i],
+    ["Archives", /.*/],
+  ];
+  const domainOf = (from) => (from ?? "").split("@").pop()?.toLowerCase() ?? "";
+  const folderFor = (from) => RULES.find(([, re]) => re.test(domainOf(from)) || re.test(from ?? ""))?.[0];
+  const c = imap(); await c.connect();
+  const lock = await c.getMailboxLock("INBOX");
+  try {
+    const total = c.mailbox.exists;
+    const range = `${Math.max(1, total - n + 1)}:*`;
+    const plan = new Map(); // folder -> uids[]
+    const unmatched = [];
+    for await (const m of c.fetch({ seq: range }, { envelope: true, uid: true })) {
+      const f = folderFor(m.envelope.from?.[0]?.address ?? "");
+      if (f) { const arr = plan.get(f) ?? []; arr.push(m.uid); plan.set(f, arr); }
+      else unmatched.push(`${m.envelope.from?.[0]?.address} | ${m.envelope.subject}`);
+    }
+    console.log(`=== ${apply ? "APPLICATION" : "DRY-RUN"} — ${total} msgs dans INBOX, scan des ${n} derniers ===`);
+    for (const [f, uids] of plan) console.log(`${f}\t← ${uids.length} courriels`);
+    console.log(`Non classés: ${unmatched.length}`);
+    if (apply) {
+      for (const [folder, uids] of plan) {
+        await c.mailboxCreate(folder).catch(() => {});
+        await c.messageMove(uids, folder, { uid: true });
+        console.log(`→ ${folder}: ${uids.length} déplacés`);
+      }
+    } else {
+      console.log("--- Exemples non classés ---");
+      unmatched.slice(0, 25).forEach((l) => console.log(l));
+      console.log('Relance avec "organize ' + n + ' apply" pour appliquer.');
+    }
+  } finally { lock.release(); await c.logout(); }
 } else {
-  console.log("Usage: check [n] | search <q> | read <uid> | send <to> <subj> <body> | reply <uid> <body>");
+  console.log("Usage: check [n] | search <q> | read <uid> | send <to> <subj> <body> | reply <uid> <body> | organize [n] [apply]");
 }

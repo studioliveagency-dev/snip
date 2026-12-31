@@ -325,6 +325,56 @@ async function reportIssue(request: Request, env: Env) {
   return json({ ok: true });
 }
 
+// Public abuse report: anyone can flag a short link (Netcraft, visitors).
+async function reportAbuse(request: Request, env: Env) {
+  const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
+  const rlKey = `rl:abuse:${ip}:${Math.floor(Date.now() / 86400000)}`;
+  const attempts = parseInt((await env.USERS.get(rlKey)) ?? "0", 10);
+  if (attempts >= 10) return json({ error: "rate_limited" }, 429);
+  await env.USERS.put(rlKey, String(attempts + 1), { expirationTtl: 90000 });
+
+  let body: { slug?: string; message?: string };
+  try {
+    body = await request.json();
+  } catch {
+    return json({ error: "invalid json" }, 400);
+  }
+  const slug = (body.slug ?? "").trim();
+  if (!SLUG_RE.test(slug)) return json({ error: "invalid slug" }, 400);
+  const link = await env.LINKS.get<LinkData>(`link:${slug}`, "json");
+  if (!link && !(await env.LINKS.get(`abuse:${slug}`))) return json({ error: "not_found" }, 404);
+  await env.USERS.put(`abuse-report:${slug}:${Date.now()}`, JSON.stringify({
+    url: link?.url ?? null,
+    message: body.message?.slice(0, 1000) ?? null,
+    at: new Date().toISOString(),
+  }));
+  return json({ ok: true });
+}
+
+// Admin takedown: tombstone the slug (410) and remove the live link.
+async function adminTakedown(request: Request, env: Env) {
+  let body: { slug?: string; reason?: string };
+  try {
+    body = await request.json();
+  } catch {
+    return json({ error: "invalid json" }, 400);
+  }
+  const slug = (body.slug ?? "").trim();
+  if (!SLUG_RE.test(slug) || RESERVED.has(slug.toLowerCase())) return json({ error: "invalid slug" }, 400);
+  const link = await env.LINKS.get<LinkData>(`link:${slug}`, "json");
+  await env.LINKS.put(`abuse:${slug}`, JSON.stringify({
+    url: link?.url ?? null,
+    reason: body.reason?.slice(0, 200) ?? "abuse",
+    taken_down: new Date().toISOString(),
+  }));
+  if (link) {
+    await env.LINKS.delete(`link:${slug}`);
+    const owned = ((await env.USERS.get<string[]>(`links:${link.owner}`, "json")) ?? []).filter((s) => s !== slug);
+    await env.USERS.put(`links:${link.owner}`, JSON.stringify(owned));
+  }
+  return json({ ok: true, slug, url: link?.url ?? null });
+}
+
 // Self-service recovery: customer paid but webhook didn't upgrade them.
 async function recoverPlan(request: Request, env: Env) {
   if (!env.STRIPE_SECRET_KEY) return json({ error: "not_configured" }, 503);
@@ -881,6 +931,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     if (pathname === "/api/subscribe" && request.method === "POST") return subscribe(request, env);
     if (pathname === "/api/unsubscribe" && request.method === "POST") return unsubscribe(request, env);
     if (pathname === "/api/issue" && request.method === "POST") return reportIssue(request, env);
+    if (pathname === "/api/report" && request.method === "POST") return reportAbuse(request, env);
     if (pathname === "/api/recover" && request.method === "POST") return recoverPlan(request, env);
     if (pathname === "/api/redownload" && request.method === "POST") return redownloadStarter(request, env);
     if (pathname === "/api/google-login" && request.method === "POST") return googleLogin(request, env);
@@ -901,7 +952,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
       const tok = authHdr.startsWith("Bearer ") ? authHdr.slice(7) : "";
       if (!env.ADMIN_TOKEN || !safeEq(tok, env.ADMIN_TOKEN)) return json({ error: "unauthorized" }, 401);
       const out: Record<string, Record<string, unknown>> = {};
-      for (const prefix of ["lead:", "email:", "starter:buyer:", "whitelabel:buyer:", "issue:"]) {
+      for (const prefix of ["lead:", "email:", "starter:buyer:", "whitelabel:buyer:", "issue:", "abuse-report:"]) {
         const list = await env.USERS.list({ prefix });
         out[prefix] = {};
         for (const k of list.keys) out[prefix][k.name] = await env.USERS.get(k.name);
@@ -929,6 +980,12 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
       }
       return json({ error: "not found" }, 404);
     }
+    if (pathname === "/api/admin/takedown" && request.method === "POST") {
+      const authHdr = request.headers.get("authorization") ?? "";
+      const tok = authHdr.startsWith("Bearer ") ? authHdr.slice(7) : "";
+      if (!env.ADMIN_TOKEN || !safeEq(tok, env.ADMIN_TOKEN)) return json({ error: "unauthorized" }, 401);
+      return adminTakedown(request, env);
+    }
 
     if (pathname === "/snip-saas-starter.zip" && request.method === "GET") return downloadStarter(request, env, url);
 
@@ -942,6 +999,9 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     if (request.method === "GET" && slug && !RESERVED.has(slug.toLowerCase())) {
       const link = await env.LINKS.get<LinkData>(`link:${slug}`, "json");
       if (link) return redirectToLink(request, env, ctx, slug, link);
+      if (await env.LINKS.get(`abuse:${slug}`)) {
+        return new Response("This link was disabled for abuse.", { status: 410 });
+      }
     }
 
     return new Response("Not found", { status: 404 });
