@@ -70,17 +70,37 @@ Free tier 25 links → Pro 10k links ($7/mo, $70/yr) or Lifetime $29 — Stripe
 Managed-Payments ready (tax codes set), upgrade happens via signed webhook,
 no manual provisioning.
 
-## Self-host
+## Quick Self-Host (~5 min)
+
+Deploy Snip on your own Cloudflare account — the free tier covers it at $0/mo.
+
+**Prerequisites:** a Cloudflare account (free tier is fine), Node.js, and the `wrangler` CLI.
 
 ```bash
-npm install
+# 1. Clone and install
+git clone https://github.com/studioliveagency-dev/snip
+cd snip && npm install
+
+# 2. Create the two KV namespaces, then copy the printed IDs into
+#    wrangler.jsonc (LINKS and USERS bindings). Analytics Engine is
+#    enabled automatically on Workers accounts.
 npx wrangler kv namespace create LINKS
 npx wrangler kv namespace create USERS
-# put IDs in wrangler.jsonc, then:
-npm run deploy
+
+# 3. Deploy
+npx wrangler deploy
 ```
 
-Secrets: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` via `npx wrangler secret put`.
+You're live at `https://<your-worker>.<subdomain>.workers.dev`.
+
+**Stripe is optional.** For pure self-hosting you can skip billing entirely —
+the app works without it. If you want paid plans, add the secrets via
+`npx wrangler secret put STRIPE_SECRET_KEY` (and `STRIPE_WEBHOOK_SECRET`,
+`STRIPE_PRICE_ID`) — never in code or `wrangler.jsonc`.
+
+> ⚠️ Never commit secrets to the repo. A pre-commit guard
+> (`scripts/guard.mjs`) already blocks Stripe keys, API keys, tokens and
+> private keys from being committed.
 
 ## License
 
