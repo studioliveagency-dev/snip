@@ -33,6 +33,7 @@ jobs:
           ISSUE_NUMBER: ${{ github.event.issue.number }}
         run: |
           gh issue comment "$ISSUE_NUMBER" \
+            --repo "${{ github.repository }}" \
             --body "🤖 Label \`agent-go\` détecté. Tâche transmise à l'agent (mode PR uniquement, sans accès aux secrets de prod)."
 
       - name: Send task to Devin API
